@@ -1,21 +1,31 @@
+/* ==========================================================================
+   Kontra Africa — Paywall / Forfaits (v2)
+   - 4 forfaits : Starter $3, Standard $5, Business $10, Pro $20
+   - Prix en USD, SaaSPay convertit en monnaie locale
+   - Affichage équitable, peu de défilement
+   - Confirmation "Êtes-vous sûr ?" avant paiement
+   - Sécurisé : URLs SaaSPay validées, montants vérifiés, pas d'injection HTML
+   ========================================================================== */
+
 import { api, payments, refreshAfterPayment, errorMessage, ApiError } from './firebase.js';
 import { $, $$, h, clear, toast, setLoading, lockScroll, moneyPlain as money, formatDate } from './ui.js';
 
-const PLAN_RANK = { starter: 1, business: 2, pro: 3 };
-const PLAN_NAMES = { starter: 'Starter', business: 'Business', pro: 'Pro' };
+const PLAN_RANK = Object.freeze({ starter: 1, standard: 2, business: 3, pro: 4 });
+const PLAN_NAMES = Object.freeze({ starter: 'Starter', standard: 'Standard', business: 'Business', pro: 'Pro' });
+const PAID_PLAN_IDS = Object.freeze(['starter', 'standard', 'business', 'pro']);
 const K_COUNTRY = 'kontra_country';
 const CONTACT = 'optisitedigital@gmail.com';
 
-const FALLBACK = {
-  BJ: { flag: 'assets/flags/benin.png', currency: 'XOF', methods: ['MTN MoMo', 'Moov Money', 'Celtiis Cash'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  BF: { flag: 'assets/flags/burkina-faso.png', currency: 'XOF', methods: ['Orange Money', 'Moov Money'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  CM: { flag: 'assets/flags/cameroun.png', currency: 'XAF', methods: ['MTN MoMo', 'Orange Money'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  CI: { flag: 'assets/flags/cote-ivoire.png', currency: 'XOF', methods: ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  ML: { flag: 'assets/flags/mali.png', currency: 'XOF', methods: ['Orange Money', 'Moov Money'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  CD: { flag: 'assets/flags/rdc.png', currency: 'CDF', methods: ['Vodacom', 'Airtel Money', 'Orange Money'], prices: { starter: 11250, business: 27000, pro: 56250 } },
-  SN: { flag: 'assets/flags/senegal.png', currency: 'XOF', methods: ['Orange Money', 'Wave', 'YAS'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  TG: { flag: 'assets/flags/togo.png', currency: 'XOF', methods: ['Moov Money', 'MTN MoMo'], prices: { starter: 2900, business: 6960, pro: 14500 } }
-};
+const FALLBACK = Object.freeze({
+  BJ: { flag: 'assets/flags/benin.png', currency: 'XOF', methods: ['MTN MoMo', 'Moov Money', 'Celtiis Cash'] },
+  BF: { flag: 'assets/flags/burkina-faso.png', currency: 'XOF', methods: ['Orange Money', 'Moov Money'] },
+  CM: { flag: 'assets/flags/cameroun.png', currency: 'XAF', methods: ['MTN MoMo', 'Orange Money'] },
+  CI: { flag: 'assets/flags/cote-ivoire.png', currency: 'XOF', methods: ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money'] },
+  ML: { flag: 'assets/flags/mali.png', currency: 'XOF', methods: ['Orange Money', 'Moov Money'] },
+  CD: { flag: 'assets/flags/rdc.png', currency: 'CDF', methods: ['Vodacom', 'Airtel Money', 'Orange Money'] },
+  SN: { flag: 'assets/flags/senegal.png', currency: 'XOF', methods: ['Orange Money', 'Wave', 'YAS'] },
+  TG: { flag: 'assets/flags/togo.png', currency: 'XOF', methods: ['Moov Money', 'MTN MoMo'] }
+});
 
 const TIMEZONES = {
   'Africa/Kinshasa': 'CD',
@@ -29,11 +39,7 @@ const TIMEZONES = {
   'Africa/Douala': 'CM'
 };
 
-const TYPE_LABELS = {
-  new: 'Nouvel abonnement',
-  renew: 'Renouvellement',
-  upgrade: 'Passage à une offre supérieure'
-};
+const TYPE_LABELS = Object.freeze({ new: 'Nouvel abonnement', renew: 'Renouvellement', upgrade: 'Passage à une offre supérieure' });
 
 let ctx = null;
 let data = FALLBACK;
@@ -46,19 +52,11 @@ let selected = '';
 let quote = null;
 
 function lsGet(key) {
-  try {
-    return localStorage.getItem(key);
-  } catch (_e) {
-    return null;
-  }
+  try { return localStorage.getItem(key); } catch (_e) { return null; }
 }
 
 function lsSet(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch (_e) {
-    return;
-  }
+  try { localStorage.setItem(key, value); } catch (_e) { return; }
 }
 
 function safeFlag(path) {
@@ -91,9 +89,7 @@ function guessCountry() {
   try {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (zone && TIMEZONES[zone]) return TIMEZONES[zone];
-  } catch (_e) {
-    return 'CI';
-  }
+  } catch (_e) { return 'CI'; }
   return 'CI';
 }
 
@@ -107,11 +103,11 @@ async function loadCatalog() {
     json.countries.forEach((c) => {
       if (!c || !FALLBACK[c.code] || !Array.isArray(c.methods) || !c.prices) return;
       const prices = {};
-      Object.keys(PLAN_RANK).forEach((id) => {
+      PAID_PLAN_IDS.forEach((id) => {
         const value = Number(c.prices[id]);
         if (Number.isFinite(value) && value > 0) prices[id] = value;
       });
-      if (Object.keys(PLAN_RANK).some((id) => !(id in prices))) return;
+      if (PAID_PLAN_IDS.some((id) => !(id in prices))) return;
       next[c.code] = {
         flag: safeFlag(c.flag) || FALLBACK[c.code].flag,
         currency: String(c.currency || FALLBACK[c.code].currency),
@@ -169,22 +165,23 @@ function renderCountry() {
   const entry = data[country] || FALLBACK[country];
   if (!entry) return;
   const select = $('#pw-country');
-  if (select.value !== country) select.value = country;
+  if (select && select.value !== country) select.value = country;
 
   const flag = $('#pw-flag');
   const path = safeFlag(entry.flag) || FALLBACK[country].flag;
-  if (flag.getAttribute('src') !== path) {
+  if (flag && flag.getAttribute('src') !== path) {
     flag.setAttribute('src', path);
-    const label = select.selectedOptions[0] ? select.selectedOptions[0].textContent : '';
+    const label = select && select.selectedOptions[0] ? select.selectedOptions[0].textContent : '';
     flag.setAttribute('alt', label ? 'Drapeau : ' + label : 'Drapeau du pays choisi');
   }
-  $('#pw-methods').textContent = entry.methods.join(', ');
+  const methods = $('#pw-methods');
+  if (methods) methods.textContent = entry.methods.join(', ');
 
-  Object.keys(PLAN_RANK).forEach((id) => {
+  PAID_PLAN_IDS.forEach((id) => {
     const node = $('[data-pw-price="' + id + '"]');
-    const price = Number(entry.prices[id]);
+    const price = Number(entry.prices && entry.prices[id]);
     if (node && Number.isFinite(price)) {
-      node.textContent = money(price, entry.currency);
+      node.textContent = '$' + price.toFixed(2);
       node.classList.remove('swap');
       void node.offsetWidth;
       node.classList.add('swap');
@@ -196,10 +193,11 @@ function renderCards() {
   const sub = activeSub();
   const currentRank = sub ? PLAN_RANK[sub.planId] || 0 : 0;
 
-  Object.keys(PLAN_RANK).forEach((id) => {
+  PAID_PLAN_IDS.forEach((id) => {
     const card = $('[data-plan-card="' + id + '"]');
     const button = $('[data-choose="' + id + '"]');
     if (!card || !button) return;
+
     const old = $('.pw-tag', card);
     if (old) old.remove();
 
@@ -215,6 +213,7 @@ function renderCards() {
       button.textContent = 'Après votre offre actuelle';
     }
     card.classList.toggle('is-selected', id === selected);
+    card.classList.toggle('current', sub && id === sub.planId);
   });
 }
 
@@ -222,8 +221,10 @@ function clearSummary() {
   selected = '';
   quote = null;
   const box = $('#pay-summary');
-  clear(box);
-  box.classList.add('hide');
+  if (box) {
+    clear(box);
+    box.classList.add('hide');
+  }
   renderCards();
 }
 
@@ -233,6 +234,7 @@ function line(label, value, cls) {
 
 function renderSummary() {
   const box = $('#pay-summary');
+  if (!box) return;
   clear(box);
   if (!quote || !selected) {
     box.classList.add('hide');
@@ -251,12 +253,12 @@ function renderSummary() {
     line('Durée', duration)
   );
   if (quote.credit > 0) box.append(line('Temps restant déduit', '− ' + money(quote.credit, quote.currency)));
-  box.append(line('Total à payer', money(quote.amount, quote.currency), 'total'));
+  box.append(line('Total à payer', '$' + Number(quote.amount).toFixed(2) + ' USD', 'total'));
 
   const pay = h('button', {
     type: 'button',
-    class: 'btn btn-lg btn-block',
-    text: 'Payer ' + money(quote.amount, quote.currency),
+    class: 'btn btn-gold btn-lg btn-block',
+    text: 'Payer $' + Number(quote.amount).toFixed(2) + ' USD',
     onclick: () => confirmPayment(pay)
   });
   const back = h('button', { type: 'button', class: 'btn btn-ghost btn-block', text: 'Changer d’offre', onclick: clearSummary });
@@ -265,7 +267,7 @@ function renderSummary() {
   if (box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-async function pick(planId, button) {
+function pick(planId, button) {
   if (busy || !PLAN_RANK[planId]) return;
   setError('');
   selected = planId;
@@ -291,40 +293,80 @@ async function pick(planId, button) {
   }
 }
 
+/* Modal de confirmation Oui / Non avant paiement */
+function showConfirm(planId, amount, currency, onYes, onNo) {
+  const existing = $('#confirm-overlay');
+  if (existing) existing.remove();
+
+  const overlay = h('div', {
+    id: 'confirm-overlay',
+    class: 'confirm-overlay open',
+    role: 'dialog',
+    'aria-modal': 'true',
+    'aria-labelledby': 'confirm-title'
+  }, [
+    h('div', { class: 'confirm-card' }, [
+      h('h2', { id: 'confirm-title', text: 'Confirmer le paiement' }),
+      h('p', { text: 'Êtes-vous sûr de vouloir payer ce forfait ?' }),
+      h('p', { class: 'muted', text: 'Montant : $' + Number(amount).toFixed(2) + ' ' + currency + '. Vous serez redirigé vers le paiement sécurisé SaaSPay.' }),
+      h('div', { class: 'confirm-actions' }, [
+        h('button', {
+          type: 'button',
+          class: 'btn btn-gold btn-lg',
+          text: 'Oui, payer',
+          onclick: () => { hideConfirm(); if (onYes) onYes(); }
+        }),
+        h('button', {
+          type: 'button',
+          class: 'btn btn-ghost btn-lg',
+          text: 'Non, annuler',
+          onclick: () => { hideConfirm(); if (onNo) onNo(); }
+        })
+      ])
+    ])
+  ]);
+  document.body.appendChild(overlay);
+}
+
+function hideConfirm() {
+  const overlay = $('#confirm-overlay');
+  if (overlay) overlay.remove();
+}
+
 async function confirmPayment(button) {
   if (busy || !selected || !quote) return;
   setError('');
-  setLoading(button, true);
-  try {
-    const result = await payments.checkout(selected, country);
-    const url = safeCheckoutUrl(result.checkoutUrl);
-    if (!url) throw new ApiError('payment_provider_error', 0);
 
-    if (Number(result.amount) !== Number(quote.amount) || result.currency !== quote.currency) {
-      quote = {
-        type: result.type,
-        currency: result.currency,
-        credit: result.credit,
-        amount: result.amount
-      };
-      renderSummary();
-      toast('Le montant a été mis à jour. Vérifiez puis confirmez à nouveau.', 'warn', 6000);
-      return;
+  showConfirm(selected, quote.amount, quote.currency, async () => {
+    setLoading(button, true);
+    try {
+      const result = await payments.checkout(selected, country);
+      const url = safeCheckoutUrl(result.checkoutUrl);
+      if (!url) throw new ApiError('payment_provider_error', 0);
+
+      if (Number(result.amount) !== Number(quote.amount) || result.currency !== quote.currency) {
+        quote = { type: result.type, currency: result.currency, credit: result.credit, amount: result.amount };
+        renderSummary();
+        toast('Le montant a été mis à jour. Vérifiez puis confirmez à nouveau.', 'warn', 6000);
+        setLoading(button, false);
+        return;
+      }
+
+      busy = true;
+      $('#pay-summary').classList.add('hide');
+      $('#pay-wait').classList.remove('hide');
+      $('#pay-wait-text').textContent = 'Redirection vers la page de paiement sécurisée…';
+      window.location.assign(url);
+    } catch (err) {
+      busy = false;
+      $('#pay-wait').classList.add('hide');
+      setLoading(button, false);
+      setError(errorMessage(err));
     }
-
-    busy = true;
-    $('#pay-summary').classList.add('hide');
-    $('#pay-wait').classList.remove('hide');
-    $('#pay-wait-text').textContent = 'Redirection vers la page de paiement sécurisée…';
-    window.location.assign(url);
-  } catch (err) {
-    busy = false;
-    $('#pay-wait').classList.add('hide');
-    setLoading(button, false);
-    setError(errorMessage(err));
-  }
+  }, () => {
+    // Annulé par l'utilisateur
+  });
 }
-
 
 let carouselUpdate = () => {};
 
@@ -370,14 +412,14 @@ function setupCarousel() {
 
   function update() {
     const scrollable = track.scrollWidth > track.clientWidth + 4;
-    dots.hidden = !scrollable;
-    prev.hidden = !scrollable;
-    next.hidden = !scrollable;
+    if (dots) dots.hidden = !scrollable;
+    if (prev) prev.hidden = !scrollable;
+    if (next) next.hidden = !scrollable;
     if (!scrollable) return;
     const i = current();
     buttons.forEach((b, k) => b.classList.toggle('on', k === i));
-    prev.disabled = track.scrollLeft <= 4;
-    next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    if (prev) prev.disabled = track.scrollLeft <= 4;
+    if (next) next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
   }
 
   let ticking = false;
@@ -393,13 +435,13 @@ function setupCarousel() {
     },
     { passive: true }
   );
-  prev.addEventListener('click', () => scrollToCard(current() - 1, true));
-  next.addEventListener('click', () => scrollToCard(current() + 1, true));
+  if (prev) prev.addEventListener('click', () => scrollToCard(current() - 1, true));
+  if (next) next.addEventListener('click', () => scrollToCard(current() + 1, true));
   window.addEventListener('resize', update);
 
   carouselUpdate = (planId) => {
     const idx = cards.findIndex((c) => c.getAttribute('data-plan-card') === planId);
-    scrollToCard(idx < 0 ? 1 : idx, false);
+    scrollToCard(idx < 0 ? 0 : idx, false);
     update();
   };
 }
@@ -409,21 +451,24 @@ function show() {
   if (isOpen) return;
   isOpen = true;
   overlay.classList.remove('hide');
+  overlay.classList.add('open');
   lockScroll(true);
   overlay.scrollTop = 0;
   const sub = activeSub();
-  requestAnimationFrame(() => carouselUpdate(sub ? sub.planId : 'business'));
+  requestAnimationFrame(() => carouselUpdate(sub ? sub.planId : 'standard'));
 }
 
 function hide() {
   if (!isOpen) return;
   isOpen = false;
   $('#paywall').classList.add('hide');
+  $('#paywall').classList.remove('open');
   lockScroll(false);
   setError('');
   clearSummary();
   $('#pay-wait').classList.add('hide');
   busy = false;
+  hideConfirm();
 }
 
 function wire() {
@@ -431,27 +476,33 @@ function wire() {
   wired = true;
   setupCarousel();
 
-  $('#paywall-close').addEventListener('click', () => {
-    if (!busy) hide();
-  });
+  const closeBtn = $('#paywall-close');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      if (!busy) hide();
+    });
+  }
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && isOpen && !busy) hide();
   });
 
-  $('#pw-country').addEventListener('change', (event) => {
-    if (busy) {
-      event.target.value = country;
-      return;
-    }
-    const code = event.target.value;
-    if (!FALLBACK[code]) return;
-    country = code;
-    lsSet(K_COUNTRY, code);
-    setError('');
-    renderCountry();
-    clearSummary();
-  });
+  const countrySelect = $('#pw-country');
+  if (countrySelect) {
+    countrySelect.addEventListener('change', (event) => {
+      if (busy) {
+        event.target.value = country;
+        return;
+      }
+      const code = event.target.value;
+      if (!FALLBACK[code]) return;
+      country = code;
+      lsSet(K_COUNTRY, code);
+      setError('');
+      renderCountry();
+      clearSummary();
+    });
+  }
 
   $('#paywall').addEventListener('click', (event) => {
     const button = event.target.closest('[data-choose]');
@@ -508,7 +559,7 @@ export async function handleReturn(paymentId) {
       toast('Paiement confirmé. Actualisez la page si votre offre ne s’affiche pas.', 'warn', 6000);
     }
     hide();
-    toast('Paiement confirmé. Merci !', 'ok', 5000);
+    toast('Paiement confirmé. Votre abonnement est activé.', 'ok', 5000);
     return;
   }
 
