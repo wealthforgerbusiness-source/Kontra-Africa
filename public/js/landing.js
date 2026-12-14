@@ -268,12 +268,119 @@ function wakeBackend() {
   fetch(API_URL + '/health', { cache: 'no-store', mode: 'cors' }).catch(() => {});
 }
 
+/* ========= Installation de l'application (Android, iPhone, ordinateur) ========= */
+let installEvent = null;
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  installEvent = event;
+  refreshInstall();
+});
+window.addEventListener('appinstalled', () => {
+  installEvent = null;
+  refreshInstall();
+});
+
+function isStandalone() {
+  return (
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true
+  );
+}
+
+function isIos() {
+  const ua = navigator.userAgent || '';
+  return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function refreshInstall() {
+  const hidden = isStandalone();
+  $$('[data-install]').forEach((btn) => {
+    btn.hidden = hidden;
+  });
+}
+
+function closeInstallHelp() {
+  const box = $('#install-help');
+  if (!box) return;
+  box.classList.remove('open');
+  box.setAttribute('aria-hidden', 'true');
+  lockScroll(false);
+}
+
+function openInstallHelp() {
+  const box = $('#install-help');
+  if (!box) return;
+  const ios = isIos();
+  const list = $('#install-steps');
+  const steps = ios
+    ? [
+        'Ouvrez cette page dans Safari (pas dans Chrome ni dans une autre application).',
+        'Touchez le bouton Partager, le carré avec une flèche vers le haut.',
+        'Faites défiler puis choisissez « Sur l’écran d’accueil ».',
+        'Touchez « Ajouter » : l’icône Kontra Africa apparaît sur votre écran.'
+      ]
+    : [
+        'Ouvrez le menu de votre navigateur (⋮ ou ⋯).',
+        'Choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».',
+        'Confirmez : l’icône Kontra Africa apparaît sur votre appareil.'
+      ];
+  if (list) {
+    list.textContent = '';
+    steps.forEach((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      list.append(li);
+    });
+  }
+  box.classList.add('open');
+  box.setAttribute('aria-hidden', 'false');
+  lockScroll(true);
+}
+
+async function onInstallClick() {
+  if (installEvent) {
+    const prompt = installEvent;
+    installEvent = null;
+    try {
+      await prompt.prompt();
+      await prompt.userChoice;
+    } catch (_err) {
+      /* l'utilisateur a refusé ou le navigateur a bloqué : on ne montre rien de plus */
+    }
+    refreshInstall();
+    return;
+  }
+  openInstallHelp();
+}
+
+function setupInstall() {
+  $$('[data-install]').forEach((btn) => btn.addEventListener('click', onInstallClick));
+  const box = $('#install-help');
+  if (box) {
+    box.addEventListener('click', (event) => {
+      if (event.target === box) closeInstallHelp();
+    });
+    $$('[data-install-close]', box).forEach((btn) => btn.addEventListener('click', closeInstallHelp));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeInstallHelp();
+    });
+  }
+  refreshInstall();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    });
+  }
+}
+
 function boot() {
   initUI();
   watchScroll($('#nav'), 'scrolled', 8);
   setupDrawer();
   setupCarousels();
   setupCountry();
+  setupInstall();
   loadCatalog();
   wakeBackend();
 }
