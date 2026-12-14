@@ -70,7 +70,51 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-body.app-body.is-auth { background: #fff; }
+body.app-body.is-auth { background: #fff; padding-bottom: 0; }
+
+/* ---------- Ecran de chargement ---------- */
+.splash { position: fixed; inset: 0; z-index: 400; display: grid; place-content: center; justify-items: center; gap: 1.1rem; padding: 1.5rem; background: #fff; text-align: center; transition: opacity 0.4s ease, visibility 0.4s; }
+.splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash > img { width: 88px; height: 88px; animation: fadeUp 0.7s var(--ease) both; }
+.splash .square-loader { margin: 0; }
+
+/* ---------- Connexion / inscription : mise en page ---------- */
+.auth { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
+.auth-side { display: none; position: relative; overflow: hidden; padding: 3rem; background: var(--green); color: #E7F3EE; }
+.auth-side > * { position: relative; z-index: 1; }
+.auth-side .brand-name, .auth-side h2 { color: #fff; }
+.auth-side .brand-name b { color: var(--gold); }
+.auth-side ul { display: grid; gap: 0.9rem; margin-top: 2rem; }
+.auth-side li { display: flex; gap: 0.75rem; align-items: flex-start; }
+.auth-side li::before { content: ''; flex: none; width: 10px; height: 10px; margin-top: 0.5em; border-radius: 50%; background: var(--gold); }
+.auth-main { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+.auth-card { width: 100%; max-width: 440px; margin-inline: auto; }
+.auth-card > .brand, .auth-card .pane > .brand { margin-bottom: 1.5rem; }
+.auth-card h1 { font-size: clamp(1.6rem, 5.5vw, 2.1rem); margin-bottom: 0.4rem; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 1.5rem 0; padding: 4px; gap: 4px; background: var(--bg-soft); border-radius: var(--radius); }
+.auth-tabs button { min-height: 46px; font-family: var(--font-head); font-weight: 600; background: transparent; color: var(--navy); border-radius: var(--radius-sm); transition: background 0.2s, color 0.2s; }
+.auth-tabs button[aria-selected='true'] { background: var(--navy); color: #fff; }
+.or { display: flex; align-items: center; gap: 0.75rem; margin: 1.25rem 0; color: var(--muted); font-size: 0.82rem; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.check { display: flex; align-items: flex-start; gap: 0.75rem; margin-top: 1.25rem; padding: 0.9rem; background: var(--bg-soft); border-radius: var(--radius); font-size: 0.9rem; cursor: pointer; }
+.check:has(input:checked) { background: var(--green-l); }
+.check input { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin-top: 0.1rem; border: 1px solid #B8C4C1; border-radius: 7px; background: #fff; cursor: pointer; display: grid; place-content: center; }
+.check input::after { content: ''; width: 12px; height: 12px; border-radius: 3px; background: var(--green); transform: scale(0); transition: transform 0.15s var(--ease); }
+.check input:checked::after { transform: scale(1); }
+.check input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.check a { color: var(--green); font-weight: 600; text-decoration: underline; }
+.check.has-error { outline: 1px solid var(--danger); }
+.link-btn { color: var(--green); font-weight: 600; text-decoration: underline; padding: 0.4rem 0; }
+.verify-box { text-align: center; }
+.verify-box .icon-box { margin-inline: auto; width: 64px; height: 64px; font-size: 1.8rem; }
+.verify-box p { margin-inline: auto; }
+.pane { min-width: 0; }
+.pane[hidden] { display: none !important; }
+@media (min-width: 900px) {
+  .auth { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .auth-side { display: flex; flex-direction: column; justify-content: center; padding: 3rem clamp(2rem, 5vw, 5rem); }
+  .auth-main { padding: 3rem; }
+}
 body.app-body { background: var(--bg-soft); padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px)); }
 
 img, svg, video { display: block; max-width: 100%; }
