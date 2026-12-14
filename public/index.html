@@ -8,10 +8,19 @@
   <meta name="robots" content="index, follow">
   <meta name="google-site-verification" content="G6njmMybKBREj4YRvmR6FkbjuWMJJwRqMUHibI5xq-U" />
   <link rel="canonical" href="https://kontra-africa-app.onrender.com/">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kontra Africa">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#0B6B4F">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="assets/logo/favicon-16.png">
-  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="shortcut icon" href="assets/logo/favicon.ico">
+  <link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="assets/logo/apple-touch-icon-152.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="assets/logo/apple-touch-icon-167.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/logo/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kontra Africa">
@@ -52,6 +61,7 @@
         <a href="#faq">FAQ</a>
       </nav>
       <div class="nav-actions">
+        <button class="btn btn-ghost btn-sm btn-install hide-mobile" type="button" data-install hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg>Installer</button>
         <a class="btn btn-ghost btn-sm hide-mobile" href="login.html?mode=login">Se connecter</a>
         <a class="btn btn-gold btn-sm hide-mobile" href="login.html?mode=signup">Essai gratuit</a>
         <button class="burger hide-desktop" id="burger" type="button" aria-label="Ouvrir le menu" aria-controls="drawer" aria-expanded="false">
@@ -80,6 +90,7 @@
     <div class="drawer-foot">
       <a class="btn btn-gold btn-block" href="login.html?mode=signup">Essai gratuit 14 jours</a>
       <a class="btn btn-ghost btn-block" href="login.html?mode=login">Se connecter</a>
+      <button class="btn btn-ghost btn-block btn-install" type="button" data-install hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg>Installer l’application</button>
     </div>
   </aside>
 
@@ -93,6 +104,7 @@
           <div class="row hero-cta reveal" style="--d:.65s">
             <a class="btn btn-gold btn-lg" href="login.html?mode=signup">Essai gratuit 14 jours <span class="arrow" aria-hidden="true">→</span></a>
             <a class="btn btn-ghost btn-lg" href="#tarifs">Voir les tarifs</a>
+            <button class="btn btn-ghost btn-lg btn-install" type="button" data-install hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg>Installer l’application</button>
           </div>
           <ul class="trust reveal" style="--d:.8s">
             <li>Sans carte bancaire</li>
@@ -389,6 +401,15 @@
       </div>
     </section>
   </main>
+
+  <div class="overlay" id="install-help" role="dialog" aria-modal="true" aria-labelledby="install-title" aria-hidden="true">
+    <div class="dialog">
+      <h2 id="install-title">Installer Kontra Africa</h2>
+      <p class="muted" style="margin-top:.4rem">Ajoutez l’application sur votre écran d’accueil, comme n’importe quelle application.</p>
+      <ol class="install-steps" id="install-steps"></ol>
+      <button class="btn btn-block" type="button" data-install-close>Compris</button>
+    </div>
+  </div>
 
   <footer class="footer">
     <div class="container footer-grid">
