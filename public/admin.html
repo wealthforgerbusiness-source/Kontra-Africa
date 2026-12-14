@@ -6,7 +6,7 @@
   <title>Administration — Kontra Africa</title>
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#0F172A">
+  <meta name="theme-color" content="#0B6B4F">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://kontra-africa.onrender.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://apis.google.com https://www.gstatic.com https://accounts.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png">
@@ -19,43 +19,34 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/app.css">
   <style>
-    /* Admin : adaptation mobile (aucun défilement horizontal de la page) */
     html, body { max-width: 100%; overflow-x: hidden; }
     .shell, .content, .view, .panel { min-width: 0; max-width: 100%; }
     .panel-head { flex-wrap: wrap; }
-    .admin-grid .stat.hero { grid-column: 1 / -1; }
     .table-wrap table { min-width: 440px; }
-    .view .item-end { white-space: nowrap; }
-
-    .rate-box { display: grid; gap: .75rem; padding: 1rem; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--gold); margin-bottom: .5rem; }
+    .rate-box { display: grid; gap: .75rem; padding: 1rem; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: var(--radius); margin-bottom: .5rem; }
     .rate-box h2 { font-size: 1rem; }
     .rate-grid { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; }
     .rate-grid label { display: grid; gap: .25rem; font-size: .78rem; color: var(--muted); font-weight: 500; }
-    .rate-grid input { width: 100%; min-height: 46px; padding: .5rem .7rem; font-size: 16px; border: 2px solid var(--line); background: #fff; }
+    .rate-grid input { width: 100%; min-height: 46px; padding: .5rem .7rem; font-size: 16px; border: 2px solid var(--line); background: #fff; border-radius: var(--radius-sm); }
     .rate-grid input:focus { outline: none; border-color: var(--green); }
     .rate-switch { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
     .rate-switch .chip { min-height: 40px; }
     .rate-note { font-size: .78rem; color: var(--muted); }
     .sub-line { display: block; font-size: .72rem; color: var(--muted); font-weight: 400; }
-
     @media (max-width: 699px) {
       .content { padding: .9rem .75rem 2rem; }
       .view-head h1 { font-size: 1.45rem; }
       .admin-grid { gap: .5rem; }
       .admin-grid .stat { padding: .75rem; }
       .admin-grid .stat strong { font-size: 1.05rem; }
-
-      /* Lignes de liste : le texte passe à la ligne, le bouton descend en dessous */
       .view .item { flex-wrap: wrap; align-items: flex-start; gap: .4rem .75rem; padding: .8rem .75rem; min-height: 0; }
       .view .item-main { flex: 1 1 55%; min-width: 0; }
       .view .item-title, .view .item-sub { white-space: normal; overflow-wrap: anywhere; }
       .view .item-end { margin-left: auto; text-align: right; }
       .view .item > .btn { flex: 1 1 100%; justify-content: center; min-height: 44px; }
       .view .item > .badge { flex: none; }
-
       .bar-row { grid-template-columns: 64px 1fr auto; gap: .5rem; font-size: .8rem; }
       .panel-head { padding: .75rem; }
-      .panel-head .field { flex: 1 1 100%; min-width: 0 !important; }
       .table-wrap th, .table-wrap td { padding: .55rem .6rem; font-size: .82rem; }
       .tabbar .tab span { font-size: .68rem; }
     }
@@ -82,7 +73,7 @@
         <img src="assets/logo/logo-192.png" width="40" height="40" alt="">
         <span class="brand-name">Kontra <b>Africa</b></span>
       </a>
-      <h2 style="margin-top:2rem;font-size:2.2rem">Administration</h2>
+      <h2 style="margin-top:2rem;font-size:2rem">Administration</h2>
       <ul>
         <li>Utilisateurs, essais gratuits, abonnés et comptes expirés</li>
         <li>Revenus, frais SasPay et gain net par pays</li>
@@ -92,7 +83,6 @@
 
     <main class="auth-main">
       <div class="auth-card">
-
         <section class="pane" id="pane-login">
           <a class="brand hide-desktop" href="index.html" aria-label="Kontra Africa">
             <img src="assets/logo/logo-192.png" width="40" height="40" alt="">
@@ -100,14 +90,11 @@
           </a>
           <h1>Espace administrateur</h1>
           <p class="muted">Connectez-vous avec l’email administrateur.</p>
-
-          <button class="btn btn-google btn-block" id="adm-google" type="button" style="margin-top:1.5rem">
+          <button class="btn btn-gold btn-block" id="adm-google" type="button" style="margin-top:1.5rem">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.5 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.8V6.5H1.4a12 12 0 0 0 0 11z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.5l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>
             <span>Continuer avec Google</span>
           </button>
-
           <div class="or"><span>ou avec votre email</span></div>
-
           <form id="adm-form" novalidate autocomplete="on">
             <label class="field">
               <span>Email</span>
@@ -122,7 +109,6 @@
           </form>
           <p class="text-center muted" style="margin-top:1rem;font-size:.85rem"><a href="index.html" class="link-btn">← Retour au site</a></p>
         </section>
-
         <section class="pane verify-box hide" id="pane-denied">
           <div class="icon-box">!</div>
           <h1>Accès refusé</h1>
@@ -132,7 +118,6 @@
             <button class="link-btn" id="adm-out" type="button">Changer de compte</button>
           </div>
         </section>
-
       </div>
     </main>
   </div>
@@ -175,16 +160,12 @@
           </div>
         </div>
         <div id="rate-box-ov"></div>
-
         <p class="eyebrow" style="margin:1.25rem 0 .75rem">Argent gagné depuis le début (net, après frais SasPay)</p>
         <div class="admin-grid" id="ov-earned"></div>
-
         <p class="eyebrow" style="margin:1.5rem 0 .75rem">Utilisateurs</p>
         <div class="admin-grid" id="ov-users"></div>
-
         <p class="eyebrow" style="margin:1.5rem 0 .75rem">Revenus récurrents</p>
         <div class="admin-grid" id="ov-mrr"></div>
-
         <div class="admin-split" style="margin-top:1.25rem">
           <div class="panel" style="margin-top:0">
             <div class="panel-head"><h2 id="ov-month-title">Ce mois-ci</h2></div>
@@ -195,12 +176,10 @@
             <div id="ov-plans"></div>
           </div>
         </div>
-
         <div class="panel">
           <div class="panel-head"><h2>Gains par pays (depuis le début)</h2></div>
           <div id="ov-countries"></div>
         </div>
-
         <div class="panel">
           <div class="panel-head"><h2>Comptes supprimés</h2></div>
           <div id="ov-deleted"></div>
