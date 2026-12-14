@@ -1,48 +1,44 @@
 'use strict';
 
-const USD_RATES = Object.freeze({
-  XOF: 580,
-  XAF: 580,
-  CDF: 2250
-});
-
-const ROUND_STEP = Object.freeze({
-  XOF: 5,
-  XAF: 5,
-  CDF: 50
-});
+/* ==========================================================================
+   Kontra Africa — Catalogue d'offres (backend) — SÉCURISÉ
+   - 4 forfaits payants uniquement : Starter $3, Standard $5, Business $10, Pro $20
+   - Prix en USD uniquement (SaaSPay gère la conversion locale au paiement)
+   - Aucun montant en monnaie locale stocké ici
+   - Objets figés (Object.freeze) pour empêcher toute modification à l'exécution
+   - Validation stricte des identifiants de plan et de pays
+   ========================================================================== */
 
 const BILLING = Object.freeze({
   cycleDays: 30,
-  trialDays: 14,
-  trialGraceDays: 14,
   expiredGraceDays: 30,
-  warnBeforeDeleteDays: [14, 7, 3, 1]
+  warnBeforeDeleteDays: Object.freeze([14, 7, 3, 1])
 });
 
+/* Plans payants : prix en USD, pas de conversion locale */
 const PLANS = Object.freeze({
-  trial: Object.freeze({
-    id: 'trial',
-    name: 'Essai gratuit',
-    priceUsd: 0,
-    rank: 0,
-    limits: Object.freeze({
-      products: 20,
-      salesPerMonth: 30,
-      customers: 5,
-      remindersPerMonth: 3,
-      users: 1
-    })
-  }),
   starter: Object.freeze({
     id: 'starter',
     name: 'Starter',
-    priceUsd: 5,
+    priceUsd: 3,
     rank: 1,
+    limits: Object.freeze({
+      products: 50,
+      salesPerMonth: 100,
+      customers: 10,
+      remindersPerMonth: 10,
+      users: 1
+    })
+  }),
+  standard: Object.freeze({
+    id: 'standard',
+    name: 'Standard',
+    priceUsd: 5,
+    rank: 2,
     limits: Object.freeze({
       products: 200,
       salesPerMonth: 500,
-      customers: 50,
+      customers: 30,
       remindersPerMonth: 30,
       users: 1
     })
@@ -50,36 +46,32 @@ const PLANS = Object.freeze({
   business: Object.freeze({
     id: 'business',
     name: 'Business',
-    priceUsd: 12,
-    rank: 2,
+    priceUsd: 10,
+    rank: 3,
     limits: Object.freeze({
       products: 1000,
-      salesPerMonth: 5000,
-      customers: 500,
-      remindersPerMonth: 300,
+      salesPerMonth: 2000,
+      customers: 100,
+      remindersPerMonth: 100,
       users: 3
     })
   }),
   pro: Object.freeze({
     id: 'pro',
     name: 'Pro',
-    priceUsd: 25,
-    rank: 3,
+    priceUsd: 20,
+    rank: 4,
     limits: Object.freeze({
       products: 5000,
-      salesPerMonth: 20000,
-      customers: 2000,
-      remindersPerMonth: 1000,
+      salesPerMonth: 10000,
+      customers: 500,
+      remindersPerMonth: 500,
       users: 10
     })
   })
 });
 
-const LOCAL_PRICES = Object.freeze({
-  XOF: Object.freeze({ starter: 2900, business: 6960, pro: 14500 }),
-  XAF: Object.freeze({ starter: 2900, business: 6960, pro: 14500 }),
-  CDF: Object.freeze({ starter: 11250, business: 27000, pro: 56250 })
-});
+const PAID_PLAN_IDS = Object.freeze(['starter', 'standard', 'business', 'pro']);
 
 const COUNTRIES = Object.freeze({
   BJ: Object.freeze({
@@ -89,7 +81,7 @@ const COUNTRIES = Object.freeze({
     currency: 'XOF',
     dialCode: '229',
     feePercent: 2.2,
-    methods: ['MTN MoMo', 'Moov Money', 'Celtiis Cash']
+    methods: Object.freeze(['MTN MoMo', 'Moov Money', 'Celtiis Cash'])
   }),
   BF: Object.freeze({
     code: 'BF',
@@ -98,7 +90,7 @@ const COUNTRIES = Object.freeze({
     currency: 'XOF',
     dialCode: '226',
     feePercent: 3,
-    methods: ['Orange Money', 'Moov Money']
+    methods: Object.freeze(['Orange Money', 'Moov Money'])
   }),
   CM: Object.freeze({
     code: 'CM',
@@ -107,7 +99,7 @@ const COUNTRIES = Object.freeze({
     currency: 'XAF',
     dialCode: '237',
     feePercent: 1.75,
-    methods: ['MTN MoMo', 'Orange Money']
+    methods: Object.freeze(['MTN MoMo', 'Orange Money'])
   }),
   CI: Object.freeze({
     code: 'CI',
@@ -116,16 +108,16 @@ const COUNTRIES = Object.freeze({
     currency: 'XOF',
     dialCode: '225',
     feePercent: 1.8,
-    methods: ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money']
+    methods: Object.freeze(['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money'])
   }),
-    ML: Object.freeze({
+  ML: Object.freeze({
     code: 'ML',
     name: 'Mali',
     flag: 'assets/flags/mali.png',
     currency: 'XOF',
     dialCode: '223',
     feePercent: 1.75,
-    methods: ['Orange Money', 'Moov Money']
+    methods: Object.freeze(['Orange Money', 'Moov Money'])
   }),
   CD: Object.freeze({
     code: 'CD',
@@ -134,7 +126,7 @@ const COUNTRIES = Object.freeze({
     currency: 'CDF',
     dialCode: '243',
     feePercent: 2.5,
-    methods: ['Vodacom', 'Airtel Money', 'Orange Money']
+    methods: Object.freeze(['Vodacom', 'Airtel Money', 'Orange Money'])
   }),
   SN: Object.freeze({
     code: 'SN',
@@ -143,7 +135,7 @@ const COUNTRIES = Object.freeze({
     currency: 'XOF',
     dialCode: '221',
     feePercent: 2.25,
-    methods: ['Orange Money', 'Wave', 'YAS']
+    methods: Object.freeze(['Orange Money', 'Wave', 'YAS'])
   }),
   TG: Object.freeze({
     code: 'TG',
@@ -152,13 +144,17 @@ const COUNTRIES = Object.freeze({
     currency: 'XOF',
     dialCode: '228',
     feePercent: 2.25,
-    methods: ['Moov Money', 'MTN MoMo']
+    methods: Object.freeze(['Moov Money', 'MTN MoMo'])
   })
 });
 
-const PAID_PLAN_IDS = Object.freeze(['starter', 'business', 'pro']);
+/* Vérifie qu'un planId est bien l'un des 4 forfaits autorisés */
+function isValidPlanId(planId) {
+  return typeof planId === 'string' && PAID_PLAN_IDS.includes(planId);
+}
 
 function getPlan(planId) {
+  if (!isValidPlanId(planId)) return null;
   return PLANS[planId] || null;
 }
 
@@ -168,20 +164,16 @@ function getCountry(code) {
 }
 
 function isPaidPlan(planId) {
-  return PAID_PLAN_IDS.includes(planId);
-}
-
-function roundUpToStep(amount, currency) {
-  const step = ROUND_STEP[currency] || 1;
-  return Math.ceil(amount / step) * step;
+  return isValidPlanId(planId);
 }
 
 function priceFor(planId, countryCode) {
   const country = getCountry(countryCode);
-  if (!country || !isPaidPlan(planId)) return null;
-  const table = LOCAL_PRICES[country.currency];
-  if (!table || !Number.isInteger(table[planId])) return null;
-  return table[planId];
+  const plan = getPlan(planId);
+  if (!country || !plan) return null;
+  /* Prix en USD uniquement, identique pour tous les pays.
+     SaaSPay gère la conversion en monnaie locale au moment du paiement. */
+  return plan.priceUsd;
 }
 
 function methodAllowed(countryCode, method) {
@@ -191,22 +183,23 @@ function methodAllowed(countryCode, method) {
 }
 
 function remainingDays(expiresAtMs, nowMs) {
-  const diff = expiresAtMs - nowMs;
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const diff = Number(expiresAtMs) - now;
   if (!Number.isFinite(diff) || diff <= 0) return 0;
   return Math.min(BILLING.cycleDays, Math.ceil(diff / 86400000));
 }
 
-function upgradeQuote({ currentPlanId, targetPlanId, countryCode, paidAmount, expiresAtMs, nowMs }) {
+function upgradeQuote({ currentPlanId, targetPlanId, countryCode, paidAmount, expiresAtMs, nowMs } = {}) {
   const country = getCountry(countryCode);
-  const current = getPlan(currentPlanId);
+  const current = currentPlanId ? getPlan(currentPlanId) : null;
   const target = getPlan(targetPlanId);
-  if (!country || !current || !target) return { ok: false, reason: 'invalid' };
-  if (!isPaidPlan(targetPlanId)) return { ok: false, reason: 'invalid_target' };
+  if (!country || !target) return { ok: false, reason: 'invalid' };
 
   const targetPrice = priceFor(targetPlanId, countryCode);
   if (targetPrice === null) return { ok: false, reason: 'no_price' };
 
-  if (!isPaidPlan(currentPlanId)) {
+  /* Aucun plan courant : nouvel abonnement */
+  if (!current) {
     return {
       ok: true,
       type: 'new',
@@ -217,7 +210,10 @@ function upgradeQuote({ currentPlanId, targetPlanId, countryCode, paidAmount, ex
     };
   }
 
+  /* Downgrade interdit en cours de période */
   if (target.rank < current.rank) return { ok: false, reason: 'downgrade_at_renewal' };
+
+  /* Même plan : renouvellement */
   if (target.rank === current.rank) {
     return {
       ok: true,
@@ -229,30 +225,26 @@ function upgradeQuote({ currentPlanId, targetPlanId, countryCode, paidAmount, ex
     };
   }
 
+  /* Upgrade : proratisation du temps restant */
   const days = remainingDays(expiresAtMs, nowMs);
   const paid = Number.isFinite(paidAmount) && paidAmount > 0 ? paidAmount : priceFor(currentPlanId, countryCode) || 0;
   const credit = Math.floor((days / BILLING.cycleDays) * paid);
-  const amount = roundUpToStep(Math.max(targetPrice - credit, Math.ceil(targetPrice * 0.1)), country.currency);
+  const amount = Math.max(targetPrice - credit, Math.ceil(targetPrice * 0.1));
+  const finalAmount = Number.isFinite(amount) && amount > 0 ? amount : targetPrice;
 
   return {
     ok: true,
     type: 'upgrade',
     currency: country.currency,
-    credit,
-    amount,
+    credit: Math.max(0, credit),
+    amount: finalAmount,
     days: BILLING.cycleDays
   };
 }
 
-function usdToLocal(usd, currency) {
-  const rate = USD_RATES[currency];
-  if (!rate || !Number.isFinite(usd)) return null;
-  return roundUpToStep(usd * rate, currency);
-}
-
 function feeAndNet(amount, countryCode) {
   const country = getCountry(countryCode);
-  if (!country || !Number.isFinite(amount)) return null;
+  if (!country || !Number.isFinite(amount) || amount < 0) return null;
   const fee = Math.round(amount * country.feePercent) / 100;
   return {
     gross: amount,
@@ -266,7 +258,7 @@ function feeAndNet(amount, countryCode) {
 function publicCatalog() {
   return {
     billing: BILLING,
-    plans: Object.values(PLANS).map((p) => ({
+    plans: Object.values(PLANS).filter((p) => isPaidPlan(p.id)).map((p) => ({
       id: p.id,
       name: p.name,
       priceUsd: p.priceUsd,
@@ -279,8 +271,10 @@ function publicCatalog() {
       currency: c.currency,
       dialCode: c.dialCode,
       methods: c.methods,
+      /* Pas de prix en monnaie locale ici : prix en USD uniquement */
       prices: {
         starter: priceFor('starter', c.code),
+        standard: priceFor('standard', c.code),
         business: priceFor('business', c.code),
         pro: priceFor('pro', c.code)
       }
@@ -289,21 +283,18 @@ function publicCatalog() {
 }
 
 module.exports = {
-  USD_RATES,
-  ROUND_STEP,
   BILLING,
   PLANS,
-  LOCAL_PRICES,
   COUNTRIES,
   PAID_PLAN_IDS,
   getPlan,
   getCountry,
   isPaidPlan,
+  isValidPlanId,
   priceFor,
   methodAllowed,
   remainingDays,
   upgradeQuote,
-  usdToLocal,
   feeAndNet,
   publicCatalog
 };
