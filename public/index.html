@@ -3,19 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Kontra Africa — Gestion de stock, ventes et dettes clients</title>
+  <title>Kontra Africa — Votre boutique sous contrôle</title>
   <meta name="description" content="Gérez stock, ventes et dettes clients depuis votre téléphone. Essai gratuit 14 jours, paiement Mobile Money dans 8 pays d’Afrique francophone.">
-  <meta name="theme-color" content="#0B6B4F">
   <meta name="robots" content="index, follow">
   <meta name="google-site-verification" content="G6njmMybKBREj4YRvmR6FkbjuWMJJwRqMUHibI5xq-U" />
   <link rel="canonical" href="https://kontra-africa-app.onrender.com/">
   <link rel="manifest" href="manifest.json">
-
   <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="assets/logo/favicon-16.png">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/logo/apple-touch-icon.png">
-
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kontra Africa">
   <meta property="og:locale" content="fr_FR">
@@ -30,11 +27,11 @@
   <meta name="twitter:title" content="Kontra Africa — Votre boutique sous contrôle">
   <meta name="twitter:description" content="Stock, ventes et dettes clients dans une seule application. Essai gratuit 14 jours.">
   <meta name="twitter:image" content="https://kontra-africa-app.onrender.com/assets/logo/og-image.png">
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/landing.css">
   <link rel="stylesheet" href="css/glass.css">
 </head>
@@ -47,7 +44,6 @@
         <img src="assets/logo/logo-192.png" width="40" height="40" alt="">
         <span class="brand-name">Kontra <b>Africa</b></span>
       </a>
-
       <nav class="nav-links hide-mobile" aria-label="Navigation principale">
         <a href="#accueil">Accueil</a>
         <a href="#pays">Pays</a>
@@ -55,7 +51,6 @@
         <a href="#tarifs">Tarifs</a>
         <a href="#faq">FAQ</a>
       </nav>
-
       <div class="nav-actions">
         <a class="btn btn-ghost btn-sm hide-mobile" href="login.html?mode=login">Se connecter</a>
         <a class="btn btn-gold btn-sm hide-mobile" href="login.html?mode=signup">Essai gratuit</a>
@@ -288,39 +283,54 @@
           <article class="plan">
             <h3>Starter</h3>
             <p class="muted">Pour démarrer et ranger votre boutique.</p>
-            <p class="price"><strong data-plan="starter">2 900 FCFA</strong><small>par mois · environ 5 $</small></p>
+            <p class="price"><strong data-plan="starter">3 $</strong><small>par mois</small></p>
             <ul class="checks">
-              <li>200 produits</li>
-              <li>500 ventes par mois</li>
-              <li>50 clients à crédit</li>
-              <li>30 relances par mois</li>
+              <li>50 produits</li>
+              <li>100 ventes par mois</li>
+              <li>10 clients à crédit</li>
+              <li>10 relances par mois</li>
             </ul>
             <a class="btn btn-ghost btn-block" href="login.html?mode=signup&amp;plan=starter">Choisir Starter</a>
           </article>
 
           <article class="plan plan-featured">
             <span class="badge badge-gold plan-flag">Le plus choisi</span>
+            <h3>Standard</h3>
+            <p class="muted">Pour les boutiques qui grandissent.</p>
+            <p class="price"><strong data-plan="standard">5 $</strong><small>par mois</small></p>
+            <ul class="checks">
+              <li>200 produits</li>
+              <li>500 ventes par mois</li>
+              <li>30 clients à crédit</li>
+              <li>30 relances par mois</li>
+            </ul>
+            <a class="btn btn-gold btn-block" href="login.html?mode=signup&amp;plan=standard">Choisir Standard</a>
+          </article>
+
+          <article class="plan">
             <h3>Business</h3>
             <p class="muted">Pour les boutiques qui vendent tous les jours.</p>
-            <p class="price"><strong data-plan="business">6 960 FCFA</strong><small>par mois · environ 12 $</small></p>
+            <p class="price"><strong data-plan="business">10 $</strong><small>par mois</small></p>
             <ul class="checks">
               <li>1 000 produits</li>
-              <li>5 000 ventes par mois</li>
-              <li>500 clients à crédit</li>
-              <li>300 relances par mois</li>
+              <li>2 000 ventes par mois</li>
+              <li>100 clients à crédit</li>
+              <li>100 relances par mois</li>
+              <li>Export PDF et Excel</li>
             </ul>
-            <a class="btn btn-gold btn-block" href="login.html?mode=signup&amp;plan=business">Choisir Business</a>
+            <a class="btn btn-ghost btn-block" href="login.html?mode=signup&amp;plan=business">Choisir Business</a>
           </article>
 
           <article class="plan">
             <h3>Pro</h3>
             <p class="muted">Pour les grosses boutiques et les grossistes.</p>
-            <p class="price"><strong data-plan="pro">14 500 FCFA</strong><small>par mois · environ 25 $</small></p>
+            <p class="price"><strong data-plan="pro">20 $</strong><small>par mois</small></p>
             <ul class="checks">
               <li>5 000 produits</li>
-              <li>20 000 ventes par mois</li>
-              <li>2 000 clients à crédit</li>
-              <li>1 000 relances par mois</li>
+              <li>10 000 ventes par mois</li>
+              <li>500 clients à crédit</li>
+              <li>500 relances par mois</li>
+              <li>Export PDF et Excel</li>
             </ul>
             <a class="btn btn-ghost btn-block" href="login.html?mode=signup&amp;plan=pro">Choisir Pro</a>
           </article>
