@@ -134,8 +134,7 @@ main { padding-top: calc(var(--nav-h) + env(safe-area-inset-top, 0px)); }
 .trust li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; font-weight: 500; color: var(--navy); }
 .trust li::before { content: ''; width: 10px; height: 10px; background: var(--gold); flex: none; }
 
-.hero-visual { position: relative; isolation: isolate; display: flex; justify-content: center; padding: 0 14px 14px 0; }
-.hero-visual::before { content: ''; position: absolute; right: 0; bottom: 0; width: 58%; height: 58%; background: var(--gold); z-index: -1; }
+.hero-visual { position: relative; isolation: isolate; display: flex; justify-content: center; padding: 0; }
 .mock { width: 100%; max-width: 380px; background: #fff; border: 3px solid var(--navy); animation: float 6s ease-in-out infinite; }
 .mock-bar { display: flex; align-items: center; gap: 0.4rem; padding: 0.6rem 0.8rem; background: var(--navy); color: #94A3B8; font-size: 0.72rem; }
 .mock-bar i { display: block; width: 8px; height: 8px; background: var(--gold); }
