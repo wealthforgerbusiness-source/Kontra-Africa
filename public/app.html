@@ -13,16 +13,21 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kontra Africa">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="assets/logo/favicon-16.png">
-  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="shortcut icon" href="assets/logo/favicon.ico">
+  <link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="assets/logo/apple-touch-icon-152.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="assets/logo/apple-touch-icon-167.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/logo/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/glass.css">
   <style>
     .fx-bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:0 0 1rem}
     .fx-seg{display:inline-flex;flex:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px}
@@ -51,7 +56,9 @@
   </svg>
 
   <div class="splash" id="splash" role="status" aria-label="Chargement">
-    <img src="assets/logo/logo-192.png" width="88" height="88" alt="Kontra Africa">
+    <img src="assets/logo/logo-192.png" width="84" height="84" alt="Kontra Africa">
+    <p class="splash-brand">Kontra <b>Africa</b></p>
+    <div class="splash-bar" aria-hidden="true"><i></i></div>
     <div class="square-loader"></div>
   </div>
   <noscript><div class="banner banner-danger" style="margin:1rem">JavaScript est nécessaire pour utiliser Kontra Africa.</div></noscript>
