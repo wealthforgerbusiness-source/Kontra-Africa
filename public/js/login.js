@@ -15,7 +15,7 @@ import {
 } from './firebase.js';
 import { $, h, getParam, toast, setLoading, initUI, watchNetwork } from './ui.js';
 
-const PLAN_IDS = ['starter', 'business', 'pro'];
+const PLAN_IDS = ['starter', 'standard', 'business', 'pro'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PANES = ['auth', 'reset', 'verify', 'terms', 'error'];
 const K_PENDING = 'kontra_terms_pending';
