@@ -29,7 +29,7 @@ const TITLES = {
   revenue: 'Revenus',
   alerts: 'Alertes'
 };
-const PLAN_LABEL = { trial: 'Essai', starter: 'Starter', business: 'Business', pro: 'Pro' };
+const PLAN_LABEL = { trial: 'Essai', starter: 'Starter', standard: 'Standard', business: 'Business', pro: 'Pro' };
 const STATUS_LABEL = { trial: 'En essai', active: 'Payant', expired: 'Expiré' };
 
 const state = {
@@ -45,8 +45,6 @@ const state = {
   alertsLoaded: false,
   routeId: 0
 };
-
-/* ---------- Écrans ---------- */
 
 function setHidden(node, hidden) {
   if (node) node.classList.toggle('hide', Boolean(hidden));
@@ -93,8 +91,6 @@ function showApp(user) {
   if (mail) mail.textContent = user.email || '';
 }
 
-/* ---------- Formatage ---------- */
-
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 function usd(value) {
@@ -135,8 +131,6 @@ function row(title, sub, endTop, endSub, actions) {
     actions || null
   );
 }
-
-/* ---------- Navigation ---------- */
 
 function go(view) {
   if (!TITLES[view]) return;
@@ -189,16 +183,12 @@ function handleApiError(err) {
   toast(errorMessage(err), 'error');
 }
 
-/* ---------- Données ---------- */
-
 async function loadStats() {
   const data = await api('/api/admin/stats', { retry: true });
   state.stats = data;
   const upd = $('#adm-updated');
   if (upd) upd.textContent = 'Mis à jour ' + new Date(data.generatedAtMs).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
-
-/* ---------- Taux de change et conversions ---------- */
 
 const RATE_KEY = 'kontra_admin_rates';
 const rates = { cdf: 2250, xof: 580, view: 'CDF' };
@@ -232,7 +222,6 @@ function saveRates() {
   }
 }
 
-/* Toutes les monnaies passent par le dollar : 1 USD = rates.cdf CDF = rates.xof FCFA. */
 function toUsdAmt(map) {
   let total = 0;
   Object.keys(map || {}).forEach((cur) => {
@@ -247,7 +236,6 @@ function toUsdAmt(map) {
 const toCdfAmt = (map) => toUsdAmt(map) * rates.cdf;
 const fmtCdf = (n) => Math.round(num(n)).toLocaleString('fr-FR') + ' FC';
 
-/* Montant principal selon l'affichage choisi, et l'autre monnaie en petit dessous. */
 function primary(map) {
   return rates.view === 'USD' ? usd(toUsdAmt(map)) : fmtCdf(toCdfAmt(map));
 }
@@ -340,7 +328,6 @@ function renderOverview() {
   const c = s.counters;
   const t = s.totals || { paidCount: 0, gross: {}, fee: {}, net: {} };
 
-  // Argent gagné : en francs congolais ET en dollars, toujours visibles.
   const earned = $('#ov-earned');
   clear(earned);
   earned.append(
@@ -501,7 +488,7 @@ async function loadUsers(reset) {
     state.users = [];
     state.usersBefore = null;
   }
-  let path = '/api/admin/users?limit=25';
+  let path = '/api/admin/users?limit=20';
   if (state.usersStatus) path += '&status=' + encodeURIComponent(state.usersStatus);
   if (!reset && state.usersBefore !== null) path += '&before=' + encodeURIComponent(state.usersBefore);
   const data = await api(path, { retry: true });
@@ -528,7 +515,7 @@ function renderUsers() {
     list.append(
       row(
         u.email || u.uid,
-        [PLAN_LABEL[u.planId] || u.planId, u.country, u.createdAtMs ? 'inscrit le ' + formatDate(u.createdAtMs) : null]
+        [PLAN_LABEL[u.planId] || (u.planId ? u.planId : 'Aucun forfait'), u.country, u.createdAtMs ? 'inscrit le ' + formatDate(u.createdAtMs) : null]
           .filter(Boolean)
           .join(' · '),
         STATUS_LABEL[u.status] || u.status,
@@ -567,7 +554,7 @@ async function loadPayments(reset) {
     state.payments = [];
     state.paymentsBefore = null;
   }
-  let path = '/api/admin/payments?limit=25';
+  let path = '/api/admin/payments?limit=20';
   if (!reset && state.paymentsBefore !== null) path += '&before=' + encodeURIComponent(state.paymentsBefore);
   const data = await api(path, { retry: true });
   state.payments = state.payments.concat(data.payments || []);
@@ -650,8 +637,6 @@ async function loadAlerts() {
   });
 }
 
-/* ---------- Connexion ---------- */
-
 async function enter(user) {
   const id = ++state.routeId;
   setSplash(true);
@@ -660,7 +645,6 @@ async function enter(user) {
       showDenied('Confirmez d’abord l’email de ce compte.');
       return;
     }
-    // Pose le droit « admin » sur le compte (côté serveur) puis rafraîchit le jeton.
     await completeLogin().catch((err) => {
       if (err && (err.code === 'terms_required' || err.status === 400)) return null;
       throw err;
@@ -723,8 +707,6 @@ async function signOutAll() {
   showLogin();
 }
 
-/* ---------- Démarrage ---------- */
-
 function bind() {
   $('#adm-form').addEventListener('submit', submitEmail);
   $('#adm-google').addEventListener('click', submitGoogle);
@@ -771,7 +753,6 @@ function start() {
   watchNetwork();
   bind();
 
-  // Filet de sécurité : si Firebase ne répond pas, on n'affiche jamais un écran de chargement infini.
   const guard = setTimeout(() => {
     if (!auth.currentUser) showLogin();
   }, 8000);
