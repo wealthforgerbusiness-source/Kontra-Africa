@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = 'kontra-v8';
+const VERSION = 'kontra-v9';
 const STATIC_CACHE = VERSION + '-static';
 const CDN_CACHE = 'kontra-cdn';
 const NETWORK_TIMEOUT_MS = 3000;
@@ -21,9 +21,11 @@ const PRECACHE = [
   'js/store.js',
   'js/app.js',
   'js/login.js',
+  'assets/logo/og-image.png',
   'js/paywall.js',
   'js/landing.js',
   'js/pos-calc.js',
+  'js/motion.js',
   'js/views/home.js',
   'js/views/stock.js',
   'js/views/sale.js',
@@ -35,8 +37,6 @@ const PRECACHE = [
   'assets/logo/logo-maskable-192.png',
   'assets/logo/logo-maskable-512.png',
   'assets/logo/apple-touch-icon.png',
-  'assets/logo/icon-192.png',
-  'assets/logo/icon-512.png',
   'assets/logo/favicon-32.png'
 ];
 
