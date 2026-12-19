@@ -3,421 +3,282 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Connexion et inscription — Kontra Africa</title>
-<meta name="theme-color" content="#0B6B4F">
+<title>Connexion — Kontra Africa</title>
+<meta name="description" content="Connectez-vous ou créez votre compte Kontra Africa pour gérer votre stock, vos ventes et vos dettes clients.">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B6B4F">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/logo/favicon-32.png">
-<link rel="apple-touch-icon" href="/assets/logo/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kontra Africa">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/logo/favicon-16.png">
+<link rel="shortcut icon" href="assets/logo/favicon.ico">
+<link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kontra Africa">
+<meta property="og:title" content="Kontra Africa — Votre boutique sous contrôle">
+<meta property="og:description" content="Stock, ventes et dettes clients dans une seule application.">
+<meta property="og:image" content="https://kontra-africa-app.onrender.com/assets/logo/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kontra-africa-app.onrender.com/assets/logo/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root {
-  --o: #0B6B4F;
-  --o2: #0E7A5C;
-  --tint: #E7F6F1;
-  --tint2: #D4EDE4;
-  --ink: #0F172A;
-  --mut: #64748B;
-  --line: #E2E8F0;
-  --ease: cubic-bezier(.2,.75,.2,1);
-  --r: 14px;
+:root{
+  --g:#0B6B4F; --g2:#0E7A5C; --gd:#084D39;
+  --tint:#EEF7F3; --tint2:#D9EDE4;
+  --ink:#0F172A; --mut:#5B6B7F; --line:#DDE5E2; --bad:#C0261B;
+  --ease:cubic-bezier(.22,.8,.22,1); --r:14px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{font-family:'Inter',system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--o);color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
-[hidden]{display:none!important}
+html,body{min-height:100%}
+body{font-family:'Inter',system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#fff;color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+.hide,[hidden]{display:none!important}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-a{color:var(--o2);font-weight:700}
-.ic{width:22px;height:22px;flex:none}
+a{color:var(--g2);font-weight:600}
 
-.shell{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+/* Écran de chargement */
+#splash{position:fixed;inset:0;z-index:90;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .3s var(--ease),visibility .3s}
+#splash.done{opacity:0;visibility:hidden;pointer-events:none}
+#splash img{width:72px;height:72px;border-radius:18px}
+.splash-bar{width:120px;height:4px;border-radius:4px;background:var(--tint2);overflow:hidden;position:relative}
+.splash-bar i{position:absolute;inset:0 auto 0 0;width:40%;border-radius:inherit;background:var(--g);animation:bar 1.2s var(--ease) infinite}
+@keyframes bar{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+#splash-text{color:var(--mut);font-size:14px}
 
-.hero{position:relative;overflow:hidden;background:var(--o);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:56px clamp(32px,6vw,88px)}
-.hero::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.17),transparent 45%),radial-gradient(circle at 85% 90%,rgba(0,0,0,.15),transparent 50%);pointer-events:none}
-.hero-in{position:relative;z-index:2;max-width:520px}
-.mark{position:relative;width:104px;height:104px;display:grid;place-items:center;margin-bottom:36px}
-.mark img{position:relative;z-index:2;width:84px;height:auto;transform-origin:50% 60%}
-.ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,255,255,.55);opacity:0}
-.ready .ring{animation:ring 3s var(--ease) infinite}
-.ring:nth-child(2){animation-delay:1s}
-.ring:nth-child(3){animation-delay:2s}
-@keyframes ring{0%{transform:scale(.7);opacity:.75}100%{transform:scale(2.7);opacity:0}}
-.ready .mark img{animation:beat 3s var(--ease) infinite}
-@keyframes beat{0%,100%{transform:scale(1)}8%{transform:scale(1.09) rotate(-2deg)}16%{transform:scale(.97) rotate(1deg)}26%{transform:scale(1)}}
-.brand{font-size:15px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;opacity:.92;margin-bottom:14px}
-.hl{font-size:clamp(34px,4.6vw,58px);line-height:1.04;font-weight:800;letter-spacing:-.02em}
-.hl .ln{display:block}
-.sub{margin-top:18px;font-size:clamp(15px,1.5vw,18px);line-height:1.5;opacity:.92;max-width:420px}
+/* Mise en page */
+.shell{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.hero{background:linear-gradient(160deg,var(--g) 0%,var(--gd) 100%);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:48px clamp(32px,6vw,88px)}
+.hero-in{max-width:480px}
+.logo{width:72px;height:72px;border-radius:18px;background:#fff;display:grid;place-items:center;margin-bottom:28px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.logo img{width:54px;height:54px;border-radius:12px}
+.brand{font-family:'Poppins',sans-serif;font-weight:700;font-size:15px;letter-spacing:.14em;text-transform:uppercase;opacity:.9;margin-bottom:12px}
+.hl{font-family:'Poppins',sans-serif;font-size:clamp(30px,3.8vw,48px);line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.sub{margin-top:16px;font-size:clamp(15px,1.4vw,17px);line-height:1.55;opacity:.92}
+.pts{margin-top:26px;display:grid;gap:12px;list-style:none}
+.pts li{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500}
+.pts svg{width:20px;height:20px;flex:none;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
-.panel{background:#fff;display:flex;align-items:center;justify-content:center;padding:40px 32px}
-.card{width:100%;max-width:410px;position:relative}
-.card.is-busy{pointer-events:none}
-.shake{animation:shake .4s}
-@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
-.ch h2{font-size:26px;font-weight:800;letter-spacing:-.01em}
-.ch p{margin-top:6px;color:var(--mut);font-size:15px;line-height:1.45}
+.panel{display:flex;align-items:center;justify-content:center;padding:32px 24px}
+.card{width:100%;max-width:400px}
+.card h2{font-family:'Poppins',sans-serif;font-size:25px;font-weight:700;letter-spacing:-.01em}
+.card .lead{margin-top:6px;color:var(--mut);font-size:15px;line-height:1.5}
 
-.msg{border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.4;font-weight:600;background:var(--tint);color:var(--o2);border:1px solid var(--tint2);margin-top:14px}
-.msg.info{background:#fff;border-color:var(--o);color:var(--ink)}
+/* Onglets */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--tint);border-radius:12px;padding:4px;margin-top:18px}
+.tab{height:42px;border-radius:9px;font-weight:600;font-size:14.5px;color:var(--mut);transition:background .2s,color .2s,box-shadow .2s}
+.tab[aria-selected="true"]{background:#fff;color:var(--g);box-shadow:0 1px 6px rgba(11,107,79,.14)}
 
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--tint);border-radius:var(--r);padding:5px;margin-top:18px}
-.seg button{height:42px;border-radius:10px;font-weight:800;font-size:14.5px;color:var(--mut);transition:background .2s,color .2s,box-shadow .2s}
-.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:#fff;color:var(--o2);box-shadow:0 2px 8px rgba(11,107,79,.1)}
+/* Champs */
+form{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.fld label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.fld input[type=email],.fld input[type=password],.fld input[type=text]{width:100%;height:50px;border:1.5px solid var(--line);border-radius:var(--r);padding:0 16px;background:#fff;font-size:16px;outline:0;transition:border-color .2s,box-shadow .2s}
+.fld input:focus{border-color:var(--g);box-shadow:0 0 0 4px rgba(11,107,79,.14)}
+.hint{font-size:12.5px;color:var(--mut);margin-top:5px;line-height:1.4}
+.err{border-radius:12px;padding:11px 14px;font-size:14px;line-height:1.4;font-weight:600;background:#FDECEA;color:var(--bad);border:1px solid #F6CFCB}
+.err.ok{background:var(--tint);color:var(--g2);border-color:var(--tint2)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45;color:var(--mut);padding:2px 0}
+.chk input{width:20px;height:20px;margin-top:1px;accent-color:var(--g);flex:none}
+.chk.has-error{color:var(--bad)}
+.row-end{text-align:right;margin-top:-4px}
+.link{color:var(--g2);font-weight:600;font-size:13.5px;text-decoration:none;padding:6px 0}
 
-.pf{display:flex;flex-direction:column;gap:14px}
-#pinForm{margin-top:18px}
-
-.fld label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
-.inp{position:relative}
-.inp input{width:100%;height:52px;border:1.5px solid var(--line);border-radius:var(--r);padding:0 16px;background:#fff;font-size:16px;outline:0;transition:border-color .2s,box-shadow .2s}
-.inp input::placeholder{color:#B5A8A0}
-.inp input:focus{border-color:var(--o);box-shadow:0 0 0 4px rgba(11,107,79,.15)}
-.pre{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mut);font-weight:800;pointer-events:none}
-.has-pre input{padding-left:34px}
-
-.hint{font-size:12.5px;font-weight:700;color:var(--mut);margin-top:6px;min-height:16px;line-height:1.35}
-.hint.ok{color:var(--o2)}
-.hint.bad{color:#C0261B}
-
-.btn{position:relative;height:54px;border-radius:var(--r);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .15s,background .2s,box-shadow .2s,opacity .2s;overflow:hidden;width:100%}
-.btn:active{transform:scale(.98)}
-.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-.pri{background:var(--o);color:#fff;box-shadow:0 10px 22px rgba(11,107,79,.32)}
-.pri:hover:not(:disabled){background:var(--o2)}
+/* Boutons */
+.btn{position:relative;height:52px;border-radius:var(--r);font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;overflow:hidden;transition:transform .15s var(--ease),background .2s,box-shadow .2s,opacity .2s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.pri{background:var(--g);color:#fff;box-shadow:0 8px 20px rgba(11,107,79,.26)}
+.pri:hover:not(:disabled){background:var(--g2)}
 .sec{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
-.sec:hover:not(:disabled){border-color:var(--o);background:var(--tint)}
-.btn.loading{color:transparent}
-.btn.loading::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite}
-.sec.loading::after{border-color:var(--tint2);border-top-color:var(--o)}
+.sec:hover:not(:disabled){border-color:var(--g);background:var(--tint)}
+.ghost{height:44px;color:var(--mut);font-size:14.5px}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.loading,.btn[aria-busy="true"]{color:transparent!important;pointer-events:none}
+.btn.loading::after,.btn[aria-busy="true"]::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite}
+.sec.loading::after,.sec[aria-busy="true"]::after{border-color:var(--tint2);border-top-color:var(--g)}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-.fine{font-size:12.5px;color:var(--mut);line-height:1.5;text-align:center;margin-top:12px}
-.back{display:inline-block;margin-top:22px;font-size:14px;color:var(--mut);text-decoration:none}
-.back:hover{color:var(--o2)}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:2px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.fine{font-size:12.5px;color:var(--mut);text-align:center;line-height:1.5;margin-top:14px}
+.back{display:inline-block;margin-top:16px;font-size:14px;color:var(--mut);text-decoration:none;font-weight:500}
+.back:hover{color:var(--g2)}
 
-.done{position:fixed;inset:0;z-index:80;background:var(--o);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:0;transition:opacity .35s}
-.done.on{opacity:1}
-.done svg{width:100px;height:100px}
-.done circle{fill:none;stroke:#fff;stroke-width:4;stroke-dasharray:252;stroke-dashoffset:252}
-.done path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60}
-.done.on circle{animation:draw .6s .1s var(--ease) forwards}
-.done.on path{animation:draw .4s .55s var(--ease) forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-.done p{font-size:22px;font-weight:800;opacity:0}
-.done.on p{animation:fadein .4s .8s forwards}
-@keyframes fadein{to{opacity:1}}
+/* Écrans secondaires */
+.pane-icon{width:64px;height:64px;border-radius:50%;background:var(--tint);display:grid;place-items:center;margin-bottom:18px}
+.pane-icon svg{width:30px;height:30px;stroke:var(--g);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pane-icon.bad{background:#FDECEA}.pane-icon.bad svg{stroke:var(--bad)}
+.stack{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.tech{font-size:12px;color:var(--mut);margin-top:10px;word-break:break-word}
 
-@media(max-width:860px){
+/* Animations d'entrée et de retour */
+.card>section{animation:rise .35s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+/* Tablette et mobile */
+@media(max-width:900px){
   .shell{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-  .hero{padding:calc(env(safe-area-inset-top) + 24px) 24px 60px;justify-content:flex-start}
-  .mark{width:56px;height:56px;margin-bottom:16px}
-  .mark img{width:44px}
-  .brand{font-size:13px;margin-bottom:8px}
-  .hl{font-size:30px}
-  .sub{display:none}
-  .panel{margin-top:-32px;border-radius:30px 30px 0 0;position:relative;z-index:3;align-items:flex-start;padding:26px 20px calc(28px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.14)}
+  .hero{padding:calc(env(safe-area-inset-top) + 20px) 24px 44px;flex-direction:row;align-items:center;gap:14px}
+  .hero-in{display:flex;align-items:center;gap:14px;max-width:none}
+  .logo{width:48px;height:48px;border-radius:13px;margin:0;box-shadow:none}
+  .logo img{width:36px;height:36px;border-radius:9px}
+  .hero-text{display:block}
+  .brand{margin:0;font-size:13px}
+  .hl,.sub,.pts{display:none}
+  .panel{margin-top:-24px;position:relative;z-index:2;background:#fff;border-radius:26px 26px 0 0;align-items:flex-start;padding:24px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.1)}
+  .card h2{font-size:22px}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+@media(min-width:901px) and (max-height:700px){
+  .panel{align-items:flex-start;padding-top:24px}
+}
+@media(max-width:360px){
+  .panel{padding-left:16px;padding-right:16px}
+  .tab{font-size:13.5px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
-<body class="ready">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+<body>
 
-<main class="shell">
-  <section class="hero">
+<div id="splash" role="status" aria-live="polite">
+  <img src="assets/logo/logo-192.png" alt="Kontra Africa">
+  <div class="splash-bar"><i></i></div>
+</div>
+
+<main class="shell" id="auth">
+  <section class="hero" aria-label="Présentation">
     <div class="hero-in">
-      <div class="mark">
-        <span class="ring"></span><span class="ring"></span><span class="ring"></span>
-        <img src="/assets/logo/logo-192.png" alt="Logo Kontra Africa">
+      <div class="logo"><img src="assets/logo/logo-192.png" width="54" height="54" alt="Logo Kontra Africa"></div>
+      <div class="hero-text">
+        <div class="brand">Kontra Africa</div>
+        <h1 class="hl">Gérez votre boutique. Simplement.</h1>
+        <p class="sub">Stock, ventes et dettes clients dans une seule application, même sans connexion.</p>
+        <ul class="pts">
+          <li><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Essai gratuit, sans carte bancaire</li>
+          <li><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Paiement par Mobile Money</li>
+          <li><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Fonctionne sur Android, iPhone et PC</li>
+        </ul>
       </div>
-      <div class="brand">Kontra Africa</div>
-      <h1 class="hl"><span class="ln">Gérez votre boutique.</span><span class="ln">Simplement.</span></h1>
-      <p class="sub">Stock, ventes et dettes clients. Essai gratuit 14 jours, sans carte bancaire.</p>
     </div>
   </section>
 
   <section class="panel">
     <div class="card" id="card">
-      <header class="ch">
-        <h2 id="chTitle">Crée ton compte</h2>
-        <p id="chSub">Inscris-toi en quelques secondes.</p>
-      </header>
 
-      <div class="msg" id="notice" hidden></div>
-      <div class="msg" id="msg" role="alert" aria-live="polite" hidden></div>
+      <!-- Connexion / inscription -->
+      <section id="pane-auth">
+        <h2 id="auth-title">Bon retour</h2>
+        <p class="lead" id="auth-sub">Connectez-vous pour retrouver votre boutique.</p>
 
-      <div class="seg" role="tablist" aria-label="Choisir une action">
-        <button type="button" role="tab" id="tabReg" aria-selected="true">S'inscrire</button>
-        <button type="button" role="tab" id="tabLog" aria-selected="false">J'ai un compte</button>
-      </div>
+        <div class="tabs" role="tablist" aria-label="Choisir une action">
+          <button type="button" class="tab" role="tab" id="tab-login" aria-selected="true">Connexion</button>
+          <button type="button" class="tab" role="tab" id="tab-signup" aria-selected="false">Créer un compte</button>
+        </div>
 
-      <form class="pf" id="pinForm" novalidate>
-        <div class="fld">
-          <label for="pseudo">Email</label>
-          <div class="inp">
-            <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="ton@email.com" maxlength="254">
+        <form id="auth-form" novalidate>
+          <div class="fld hide" id="field-name">
+            <label for="auth-name">Nom de votre boutique</label>
+            <input id="auth-name" type="text" autocomplete="organization" placeholder="Ma boutique" maxlength="80">
           </div>
-          <div class="hint" id="emailHint"></div>
-        </div>
-
-        <div class="fld reg-only">
-          <label for="name">Nom de la boutique</label>
-          <div class="inp">
-            <input id="name" name="name" type="text" inputmode="text" autocomplete="name" spellcheck="false" placeholder="Ma boutique" maxlength="80">
+          <div class="fld">
+            <label for="auth-email">Adresse email</label>
+            <input id="auth-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="vous@exemple.com" maxlength="254">
           </div>
-          <div class="hint" id="nameHint"></div>
-        </div>
-
-        <div class="fld reg-only">
-          <label for="password">Mot de passe</label>
-          <div class="inp pin-wrap">
-            <input id="password" name="password" type="password" inputmode="text" autocomplete="new-password" placeholder="••••••••" minlength="8" maxlength="64">
-            <button type="button" class="eye" id="eye" aria-label="Afficher le mot de passe">Voir</button>
+          <div class="fld">
+            <label for="auth-password">Mot de passe</label>
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••" maxlength="64">
+            <div class="hint hide" id="pw-hint">8 caractères minimum.</div>
           </div>
-          <div class="hint" id="passHint"></div>
-        </div>
+          <div class="row-end"><button type="button" class="link" id="btn-forgot">Mot de passe oublié ?</button></div>
 
-        <div class="fld reg-only">
-          <label>Date de naissance</label>
-          <div class="inp">
-            <input id="birthDate" name="birthDate" type="date" autocomplete="bday">
+          <label class="chk hide" id="terms-wrap" for="accept-terms">
+            <input type="checkbox" id="accept-terms">
+            <span>J’accepte les <a href="conditions.html" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span>
+          </label>
+
+          <div class="err hide" id="auth-error" role="alert"></div>
+
+          <button class="btn pri" type="submit" id="btn-submit">Se connecter</button>
+          <div class="or">ou</div>
+          <button class="btn sec" type="button" id="btn-google">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.27c0-.8-.07-1.56-.2-2.3H12v4.35h6.17a5.28 5.28 0 0 1-2.29 3.46v2.87h3.7C21.75 18.65 23 15.7 23 12.27z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1.03 7.6-2.8l-3.7-2.87c-1.03.69-2.35 1.1-3.9 1.1-3 0-5.54-2.02-6.45-4.75H1.74v2.97A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.55 14.18a6.9 6.9 0 0 1 0-4.36V6.85H1.74a11.5 11.5 0 0 0 0 10.3l3.81-2.97z"/><path fill="#EA4335" d="M12 5.07c1.69 0 3.2.58 4.4 1.72l3.3-3.3C17.7 1.64 15.1.5 12 .5A11.5 11.5 0 0 0 1.74 6.85l3.81 2.97C6.46 7.09 9 5.07 12 5.07z"/></svg>
+            <span id="btn-google-label">Continuer avec Google</span>
+          </button>
+        </form>
+
+        <p class="fine">Sur iPhone ou avec un email, un lien de confirmation vous sera envoyé. Sinon, continuez simplement avec Google.</p>
+        <a class="back" href="index.html">← Retour à l’accueil</a>
+      </section>
+
+      <!-- Mot de passe oublié -->
+      <section id="pane-reset" class="hide">
+        <div class="pane-icon"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+        <h2>Mot de passe oublié</h2>
+        <p class="lead">Entrez votre email : nous vous envoyons un lien pour en choisir un nouveau.</p>
+        <form id="reset-form" novalidate>
+          <div class="fld">
+            <label for="reset-email">Adresse email</label>
+            <input id="reset-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="vous@exemple.com">
           </div>
-          <div class="hint" id="birthHint"></div>
+          <div class="err hide" id="reset-error" role="alert"></div>
+          <button class="btn pri" type="submit" id="btn-reset">Envoyer le lien</button>
+          <button class="btn ghost" type="button" id="btn-reset-back">Retour</button>
+        </form>
+      </section>
+
+      <!-- Vérification de l'email -->
+      <section id="pane-verify" class="hide">
+        <div class="pane-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>
+        <h2>Confirmez votre email</h2>
+        <p class="lead">Nous venons de vous envoyer un lien de vérification. Ouvrez votre boîte mail, cliquez sur le lien, puis revenez ici : vous aurez accès à votre boutique.</p>
+        <div class="err hide" id="verify-error" role="alert"></div>
+        <div class="stack">
+          <button class="btn pri" type="button" id="btn-verified">J’ai confirmé mon email</button>
+          <button class="btn sec" type="button" id="btn-resend">Renvoyer l’email</button>
+          <button class="btn ghost" type="button" id="btn-verify-out">Utiliser un autre compte</button>
         </div>
+        <p class="fine">Pensez à vérifier vos courriers indésirables (spam).</p>
+      </section>
 
-        <div class="fld reg-only">
-          <label>Sexe</label>
-          <div class="seg" role="radiogroup" aria-label="Sexe">
-            <button type="button" role="radio" id="sexM" aria-checked="false">Masculin</button>
-            <button type="button" role="radio" id="sexF" aria-checked="false">Féminin</button>
-          </div>
-          <div class="hint" id="sexHint"></div>
+      <!-- Conditions -->
+      <section id="pane-terms" class="hide">
+        <div class="pane-icon"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h2>Une dernière étape</h2>
+        <p class="lead">Acceptez nos conditions pour créer votre boutique.</p>
+        <label class="chk" id="terms2-wrap" for="accept-terms2" style="margin-top:16px">
+          <input type="checkbox" id="accept-terms2">
+          <span>J’accepte les <a href="conditions.html" target="_blank" rel="noopener">conditions d’utilisation</a> et la <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span>
+        </label>
+        <div class="err hide" id="terms-error" role="alert" style="margin-top:12px"></div>
+        <div class="stack">
+          <button class="btn pri" type="button" id="btn-terms">Continuer</button>
+          <button class="btn ghost" type="button" id="btn-terms-out">Annuler</button>
         </div>
+      </section>
 
-        <div class="terms-row reg-only">
-          <input type="checkbox" id="termsAgree">
-          <label for="termsAgree">J'ai lu et j'accepte les <a href="/conditions" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</label>
+      <!-- Erreur -->
+      <section id="pane-error" class="hide">
+        <div class="pane-icon bad"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg></div>
+        <h2>Connexion impossible</h2>
+        <p class="lead" id="error-text">Une erreur est survenue.</p>
+        <p class="tech hide" id="error-code"></p>
+        <div class="stack">
+          <button class="btn pri" type="button" id="btn-retry">Réessayer</button>
+          <button class="btn ghost" type="button" id="btn-error-out">Se déconnecter</button>
         </div>
+      </section>
 
-        <button class="btn pri" type="submit" id="submitBtn">Créer mon compte</button>
-      </form>
-
-      <p class="fine" id="consent">En créant ton compte, tu confirmes avoir au moins 13 ans.</p>
-
-      <a class="back" href="/">Retour à l'accueil</a>
     </div>
   </section>
 </main>
 
-<div class="done" id="done" hidden>
-  <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/><path d="M30 51 L44 64 L70 37"/></svg>
-  <p>Bienvenue sur Kontra Africa</p>
-</div>
-
-<script type="module">
-const $ = (s) => document.querySelector(s);
-const $$ = (s) => document.querySelectorAll(s);
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const params = new URLSearchParams(location.search);
-const nextRaw = params.get('next') || '';
-const nextUrl = /^\/app(\?.*)?$/.test(nextRaw) ? nextRaw : '/app';
-
-const deviceId = (() => {
-  try {
-    let d = localStorage.getItem('lisolo_dev');
-    if (!d) {
-      d = (window.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g,'') : String(Math.random()).slice(2) + Date.now());
-      localStorage.setItem('lisolo_dev', d);
-    }
-    return d;
-  } catch (e) { return ''; }
-})();
-
-const TEXT = {
-  terms_required: 'Tu dois accepter les conditions pour créer un compte.',
-  email_invalid: 'Email invalide.',
-  email_exists: 'Ce compte existe déjà. Connecte-toi.',
-  password_too_short: 'Le mot de passe doit faire au moins 8 caractères.',
-  invalid_credentials: 'Email ou mot de passe incorrect.',
-  email_not_verified: 'Cet email n'est pas vérifié.',
-  banned: 'Ce compte a été suspendu.',
-  server_error: 'Une erreur est survenue. Réessaie.',
-  too_many_requests: 'Trop de requêtes. Réessaie dans quelques minutes.',
-  config_missing: 'Configuration manquante côté serveur.'
-};
-const explain = (e) => TEXT[(e && (e.code || e.message)) || ''] || 'Une erreur est survenue. Réessaie.';
-
-async function api(path, opts = {}) {
-  const res = await fetch(path, {
-    method: opts.method || 'GET',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'lisolo', 'X-Device-Id': deviceId },
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
-    signal: opts.signal
-  });
-  let data = null;
-  try { data = await res.json(); } catch (e) { data = null; }
-  if (!res.ok) {
-    const err = new Error((data && data.error) || 'server_error');
-    err.code = (data && data.error) || 'server_error';
-    err.status = res.status;
-    throw err;
-  }
-  return data;
-}
-
-const card = $('#card');
-const msgEl = $('#msg');
-const form = $('#pinForm');
-const emailEl = $('#email');
-const nameEl = $('#name');
-const passEl = $('#password');
-const birthEl = $('#birthDate');
-const sexM = $('#sexM');
-const sexF = $('#sexF');
-const submitBtn = $('#submitBtn');
-const termsCb = $('#termsAgree');
-let busy = false;
-let mode = 'register';
-let selectedSex = '';
-
-function showMsg(text, kind) {
-  msgEl.textContent = text;
-  msgEl.className = 'msg' + (kind === 'info' ? ' info' : '');
-  msgEl.hidden = false;
-  if (kind !== 'info') {
-    card.classList.remove('shake');
-    void card.offsetWidth;
-    card.classList.add('shake');
-  }
-}
-function clearMsg() { msgEl.hidden = true; msgEl.textContent = ''; }
-
-function syncGates() {
-  submitBtn.disabled = busy;
-  if (mode === 'register') {
-    submitBtn.disabled = submitBtn.disabled || !termsCb.checked || !selectedSex || !EMAIL_RE.test(emailEl.value) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value) || passEl.value.length < 8;
-  } else {
-    submitBtn.disabled = submitBtn.disabled || !EMAIL_RE.test(emailEl.value) || passEl.value.length < 8;
-  }
-}
-
-function run(btn, fn) {
-  busy = true;
-  if (btn) btn.classList.add('loading');
-  card.classList.add('is-busy');
-  syncGates();
-  try {
-    await fn();
-  } catch (e) {
-    handleError(e);
-  } finally {
-    busy = false;
-    if (btn) btn.classList.remove('loading');
-    card.classList.remove('is-busy');
-    syncGates();
-  }
-}
-
-function handleError(e) { showMsg(explain(e)); }
-
-function setMode(m) {
-  mode = m;
-  const reg = m === 'register';
-  $('#tabReg').setAttribute('aria-selected', String(reg));
-  $('#tabLog').setAttribute('aria-selected', String(!reg));
-  $('#chTitle').textContent = reg ? 'Crée ton compte' : 'Content de te revoir';
-  $('#chSub').textContent = reg ? 'Inscris-toi en quelques secondes.' : 'Entre ton email et ton mot de passe.';
-  submitBtn.textContent = reg ? 'Créer mon compte' : 'Se connecter';
-  $$('.reg-only').forEach(el => el.hidden = !reg);
-  syncGates();
-  clearMsg();
-}
-
-function celebrate() {
-  const o = $('#done');
-  o.hidden = false;
-  requestAnimationFrame(() => o.classList.add('on'));
-  setTimeout(() => location.replace(nextUrl), 1000);
-}
-
-function sanitizeEmail(v) { return String(v || '').trim().toLowerCase(); }
-
-emailEl.addEventListener('input', (e) => {
-  const v = sanitizeEmail(e.target.value);
-  if (v !== e.target.value) e.target.value = v;
-  syncGates();
-});
-
-passEl.addEventListener('input', (e) => {
-  const v = e.target.value.slice(0, 64);
-  if (v !== e.target.value) e.target.value = v;
-  syncGates();
-});
-
-termsCb.addEventListener('change', syncGates);
-passEl.addEventListener('input', syncGates);
-
-$('#eye').addEventListener('click', () => {
-  const show = passEl.type === 'password';
-  passEl.type = show ? 'text' : 'password';
-  $('#eye').textContent = show ? 'Cacher' : 'Voir';
-  $('#eye').setAttribute('aria-label', show ? 'Cacher le mot de passe' : 'Afficher le mot de passe');
-});
-
-$('#tabReg').addEventListener('click', () => setMode('register'));
-$('#tabLog').addEventListener('click', () => setMode('login'));
-
-form.addEventListener('submit', (ev) => {
-  ev.preventDefault();
-  if (busy) return;
-  clearMsg();
-  const email = sanitizeEmail(emailEl.value);
-  const password = passEl.value;
-  if (!EMAIL_RE.test(email)) return showMsg(TEXT.email_invalid);
-  if (passEl.value.length < 8) return showMsg(TEXT.password_too_short);
-
-  if (mode === 'register') {
-    const name = nameEl.value.trim();
-    const birth = birthEl.value;
-    if (!name) return showMsg('Le nom de la boutique est requis.');
-    if (!birth) return showMsg('La date de naissance est requise.');
-    if (!selectedSex) return showMsg('Merci de choisir Masculin ou Féminin.');
-    if (!termsCb.checked) return showMsg(TEXT.terms_required);
-    run(submitBtn, async () => {
-      await api('/api/auth/register', {
-        method: 'POST',
-        body: { email, password, name, birthDate: birth, gender: selectedSex, acceptTerms: true }
-      });
-      celebrate();
-    });
-  } else {
-    run(submitBtn, async () => {
-      await api('/api/auth/login', { method: 'POST', body: { email, password } });
-      celebrate();
-    });
-  }
-});
-
-(function init() {
-  const wantsLogin = params.get('mode') === 'login' || location.hash === '#login';
-  setMode(wantsLogin ? 'login' : 'register');
-  syncGates();
-
-  const ctl = new AbortController();
-  const to = setTimeout(() => ctl.abort(), 6000);
-  api('/api/me', { signal: ctl.signal })
-    .then(() => location.replace(nextUrl))
-    .catch(() => {})
-    .finally(() => clearTimeout(to));
-})();
-</script>
+<script type="module" src="js/login.js"></script>
 </body>
 </html>
