@@ -10,6 +10,7 @@ const db = admin.firestore();
 const router = express.Router();
 
 const SASPAY_CHECKOUT_URL = 'https://api.saspay.me/api/v1/checkout-sessions/';
+const BILLING_CURRENCY = 'USD';
 const COOLDOWN_MS = 15000;
 const CHECK_EVERY_MS = 6000;
 const CHECK_AFTER_MS = 8000;
@@ -43,15 +44,17 @@ function buildQuote(sub, planId, countryCode, nowMs) {
   const country = plans.getCountry(countryCode);
   if (!country || !plans.isPaidPlan(planId)) return { ok: false, reason: 'invalid' };
   const active = isActive(sub, nowMs);
-  const sameCurrency = active && sub.currency === country.currency;
-  return plans.upgradeQuote({
-    currentPlanId: active ? sub.planId : 'trial',
+  const sameCurrency = active && sub.currency === BILLING_CURRENCY;
+  const quote = plans.upgradeQuote({
+    currentPlanId: active ? sub.planId : null,
     targetPlanId: planId,
     countryCode: country.code,
     paidAmount: sameCurrency ? Number(sub.paidAmount) : undefined,
     expiresAtMs: active ? sub.expiresAtMs : 0,
     nowMs
   });
+  if (!quote || !quote.ok) return quote || { ok: false, reason: 'invalid' };
+  return Object.assign({}, quote, { currency: BILLING_CURRENCY });
 }
 
 function quoteError(res, quote) {
@@ -119,7 +122,7 @@ router.post(
       planId,
       country,
       type: quote.type,
-      currency: quote.currency,
+      currency: BILLING_CURRENCY,
       credit: quote.credit,
       amount: quote.amount,
       days: quote.days
@@ -160,7 +163,7 @@ router.post(
         uid,
         planId,
         country,
-        currency: quote.currency,
+        currency: BILLING_CURRENCY,
         amount: quote.amount,
         credit: quote.credit,
         type: quote.type,
@@ -177,7 +180,7 @@ router.post(
     try {
       result = await createSession({
         amount: Number(quote.amount).toFixed(2),
-        currency: quote.currency,
+        currency: BILLING_CURRENCY,
         description: 'Kontra Africa - ' + plan.name + ' [KA:' + paymentId + ']',
         country,
         customer_email: email,
@@ -215,7 +218,7 @@ router.post(
       paymentId,
       checkoutUrl,
       type: quote.type,
-      currency: quote.currency,
+      currency: BILLING_CURRENCY,
       credit: quote.credit,
       amount: quote.amount
     });
