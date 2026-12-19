@@ -1,30 +1,23 @@
-/* ==========================================================================
-   Kontra Africa — Paywall / Forfaits (v2)
-   - 4 forfaits : Starter $3, Standard $5, Business $10, Pro $20
-   - Prix en USD, SaaSPay convertit en monnaie locale
-   - Affichage équitable, peu de défilement
-   - Confirmation "Êtes-vous sûr ?" avant paiement
-   - Sécurisé : URLs SaaSPay validées, montants vérifiés, pas d'injection HTML
-   ========================================================================== */
-
 import { api, payments, refreshAfterPayment, errorMessage, ApiError } from './firebase.js';
 import { $, $$, h, clear, toast, setLoading, lockScroll, moneyPlain as money, formatDate } from './ui.js';
 
 const PLAN_RANK = Object.freeze({ starter: 1, standard: 2, business: 3, pro: 4 });
 const PLAN_NAMES = Object.freeze({ starter: 'Starter', standard: 'Standard', business: 'Business', pro: 'Pro' });
 const PAID_PLAN_IDS = Object.freeze(['starter', 'standard', 'business', 'pro']);
+const USD_PRICES = Object.freeze({ starter: 3, standard: 5, business: 10, pro: 20 });
+const FLAG_BASE = 'https://raw.githubusercontent.com/wealthforgerbusiness-source/Kontra-Africa/main/assets/flags/';
 const K_COUNTRY = 'kontra_country';
 const CONTACT = 'optisitedigital@gmail.com';
 
 const FALLBACK = Object.freeze({
-  BJ: { flag: 'assets/flags/benin.png', currency: 'XOF', methods: ['MTN MoMo', 'Moov Money', 'Celtiis Cash'] },
-  BF: { flag: 'assets/flags/burkina-faso.png', currency: 'XOF', methods: ['Orange Money', 'Moov Money'] },
-  CM: { flag: 'assets/flags/cameroun.png', currency: 'XAF', methods: ['MTN MoMo', 'Orange Money'] },
-  CI: { flag: 'assets/flags/cote-ivoire.png', currency: 'XOF', methods: ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money'] },
-  ML: { flag: 'assets/flags/mali.png', currency: 'XOF', methods: ['Orange Money', 'Moov Money'] },
-  CD: { flag: 'assets/flags/rdc.png', currency: 'CDF', methods: ['Vodacom', 'Airtel Money', 'Orange Money'] },
-  SN: { flag: 'assets/flags/senegal.png', currency: 'XOF', methods: ['Orange Money', 'Wave', 'YAS'] },
-  TG: { flag: 'assets/flags/togo.png', currency: 'XOF', methods: ['Moov Money', 'MTN MoMo'] }
+  BJ: { flag: FLAG_BASE + 'benin.png', currency: 'USD', methods: ['MTN MoMo', 'Moov Money', 'Celtiis Cash'], prices: USD_PRICES },
+  BF: { flag: FLAG_BASE + 'burkina-faso.png', currency: 'USD', methods: ['Orange Money', 'Moov Money'], prices: USD_PRICES },
+  CM: { flag: FLAG_BASE + 'cameroun.png', currency: 'USD', methods: ['MTN MoMo', 'Orange Money'], prices: USD_PRICES },
+  CI: { flag: FLAG_BASE + 'cote-ivoire.png', currency: 'USD', methods: ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money'], prices: USD_PRICES },
+  ML: { flag: FLAG_BASE + 'mali.png', currency: 'USD', methods: ['Orange Money', 'Moov Money'], prices: USD_PRICES },
+  CD: { flag: FLAG_BASE + 'rdc.png', currency: 'USD', methods: ['Vodacom', 'Airtel Money', 'Orange Money'], prices: USD_PRICES },
+  SN: { flag: FLAG_BASE + 'senegal.png', currency: 'USD', methods: ['Orange Money', 'Wave', 'YAS'], prices: USD_PRICES },
+  TG: { flag: FLAG_BASE + 'togo.png', currency: 'USD', methods: ['Moov Money', 'MTN MoMo'], prices: USD_PRICES }
 });
 
 const TIMEZONES = {
@@ -59,8 +52,12 @@ function lsSet(key, value) {
   try { localStorage.setItem(key, value); } catch (_e) { return; }
 }
 
-function safeFlag(path) {
-  return typeof path === 'string' && /^assets\/flags\/[a-z0-9-]+\.png$/.test(path) ? path : null;
+function resolveFlag(path, code) {
+  if (typeof path === 'string') {
+    const match = /([a-z0-9-]+\.png)$/.exec(path);
+    if (match) return FLAG_BASE + match[1];
+  }
+  return FALLBACK[code] ? FALLBACK[code].flag : '';
 }
 
 function safeCheckoutUrl(value) {
@@ -109,8 +106,8 @@ async function loadCatalog() {
       });
       if (PAID_PLAN_IDS.some((id) => !(id in prices))) return;
       next[c.code] = {
-        flag: safeFlag(c.flag) || FALLBACK[c.code].flag,
-        currency: String(c.currency || FALLBACK[c.code].currency),
+        flag: resolveFlag(c.flag, c.code),
+        currency: 'USD',
         methods: c.methods.map((m) => String(m)).slice(0, 6),
         prices
       };
@@ -149,13 +146,13 @@ function renderHeader() {
   if (sub && sub.status === 'active' && !lapsed) {
     eyebrow.textContent = 'Votre offre : ' + (sub.planName || '');
     title.textContent = 'Renouveler ou changer d’offre';
-    text.textContent = 'Valable jusqu’au ' + formatDate(sub.expiresAtMs) + '. Passer à une offre supérieure : le temps déjà payé est déduit.';
+    text.textContent = 'Valable jusqu’au ' + formatDate(sub.expiresAt) + '. Passer à une offre supérieure : le temps déjà payé est déduit.';
   } else if (lapsed) {
     eyebrow.textContent = 'Accès suspendu';
     title.textContent = 'Choisissez une offre pour continuer';
     text.textContent = 'Payez par Mobile Money dans votre monnaie. Vos données sont conservées tant que votre compte n’est pas supprimé.';
   } else {
-    eyebrow.textContent = 'Essai gratuit';
+    eyebrow.textContent = 'Choisissez votre offre';
     title.textContent = 'Passez à une offre payante';
     text.textContent = 'Payez par Mobile Money dans votre monnaie. Aucun renouvellement automatique.';
   }
@@ -168,8 +165,8 @@ function renderCountry() {
   if (select && select.value !== country) select.value = country;
 
   const flag = $('#pw-flag');
-  const path = safeFlag(entry.flag) || FALLBACK[country].flag;
-  if (flag && flag.getAttribute('src') !== path) {
+  const path = resolveFlag(entry.flag, country);
+  if (flag && path && flag.getAttribute('src') !== path) {
     flag.setAttribute('src', path);
     const label = select && select.selectedOptions[0] ? select.selectedOptions[0].textContent : '';
     flag.setAttribute('alt', label ? 'Drapeau : ' + label : 'Drapeau du pays choisi');
@@ -252,7 +249,7 @@ function renderSummary() {
     line('Type', TYPE_LABELS[quote.type] || 'Abonnement'),
     line('Durée', duration)
   );
-  if (quote.credit > 0) box.append(line('Temps restant déduit', '− ' + money(quote.credit, quote.currency)));
+  if (quote.credit > 0) box.append(line('Temps restant déduit', '- ' + money(quote.credit, quote.currency)));
   box.append(line('Total à payer', '$' + Number(quote.amount).toFixed(2) + ' USD', 'total'));
 
   const pay = h('button', {
@@ -267,7 +264,7 @@ function renderSummary() {
   if (box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-function pick(planId, button) {
+async function pick(planId, button) {
   if (busy || !PLAN_RANK[planId]) return;
   setError('');
   selected = planId;
@@ -276,7 +273,7 @@ function pick(planId, button) {
 
   const box = $('#pay-summary');
   clear(box);
-  box.append(h('p', { class: 'muted', text: 'Calcul du montant…' }));
+  box.append(h('p', { class: 'muted', text: 'Calcul du montant...' }));
   box.classList.remove('hide');
   setLoading(button, true);
 
@@ -293,7 +290,6 @@ function pick(planId, button) {
   }
 }
 
-/* Modal de confirmation Oui / Non avant paiement */
 function showConfirm(planId, amount, currency, onYes, onNo) {
   const existing = $('#confirm-overlay');
   if (existing) existing.remove();
@@ -355,7 +351,7 @@ async function confirmPayment(button) {
       busy = true;
       $('#pay-summary').classList.add('hide');
       $('#pay-wait').classList.remove('hide');
-      $('#pay-wait-text').textContent = 'Redirection vers la page de paiement sécurisée…';
+      $('#pay-wait-text').textContent = 'Redirection vers la page de paiement sécurisée...';
       window.location.assign(url);
     } catch (err) {
       busy = false;
@@ -363,9 +359,7 @@ async function confirmPayment(button) {
       setLoading(button, false);
       setError(errorMessage(err));
     }
-  }, () => {
-    // Annulé par l'utilisateur
-  });
+  }, () => {});
 }
 
 let carouselUpdate = () => {};
@@ -540,7 +534,7 @@ export async function handleReturn(paymentId) {
   renderCards();
   show();
   setError('');
-  setWaiting(true, 'Confirmation du paiement en cours…');
+  setWaiting(true, 'Confirmation du paiement en cours...');
 
   let result = 'PENDING';
   try {
