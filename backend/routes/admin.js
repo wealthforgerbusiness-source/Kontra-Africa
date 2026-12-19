@@ -13,9 +13,15 @@ const router = express.Router();
 const DAY_MS = 86400000;
 const STATS_TTL_MS = 60 * 1000;
 const MONTHS_BACK = 6;
+const DEFAULT_PAGE_LIMIT = 20;
+const MAX_PAGE_LIMIT = 50;
+const MAX_FALLBACK_SCAN = 100;
+const MAX_MRR_SCAN = 1000;
 const UID_RE = /^[A-Za-z0-9_-]{6,128}$/;
 const PAY_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const MONTH_ID_RE = /^\d{4}-\d{2}$/;
 const STATUSES = ['trial', 'active', 'expired'];
+const CURRENCIES = Object.freeze(['USD', 'XOF', 'XAF', 'CDF']);
 const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || 'optisitedigital@gmail.com')
   .trim()
   .toLowerCase();
@@ -70,10 +76,18 @@ function lastMonths(now) {
   return ids;
 }
 
+function getRate(cur) {
+  if (cur === 'USD') return 1;
+  if (plans.USD_RATES && Number.isFinite(Number(plans.USD_RATES[cur]))) {
+    return Number(plans.USD_RATES[cur]);
+  }
+  return null;
+}
+
 function toUsd(byCurrency) {
   let total = 0;
   Object.keys(byCurrency || {}).forEach((cur) => {
-    const rate = plans.USD_RATES[cur];
+    const rate = getRate(cur);
     const value = Number(byCurrency[cur]);
     if (rate && Number.isFinite(value)) total += value / rate;
   });
@@ -102,20 +116,47 @@ function monthView(id, data) {
     gross,
     fee,
     net,
-    grossUsd: toUsd(gross),
-    feeUsd: toUsd(fee),
-    netUsd: toUsd(net),
+    grossUsd: Number.isFinite(Number(d.grossUsd)) ? Number(d.grossUsd) : toUsd(gross),
+    feeUsd: Number.isFinite(Number(d.feeUsd)) ? Number(d.feeUsd) : toUsd(fee),
+    netUsd: Number.isFinite(Number(d.netUsd)) ? Number(d.netUsd) : toUsd(net),
     byCountry: d.byCountry && typeof d.byCountry === 'object' ? d.byCountry : {}
   };
 }
 
+function emptyMrr() {
+  const zero = {};
+  CURRENCIES.forEach((cur) => {
+    zero[cur] = 0;
+  });
+  const byPlan = {};
+  plans.PAID_PLAN_IDS.forEach((id) => {
+    byPlan[id] = 0;
+  });
+  return {
+    mrr: zero,
+    mrrUsd: 0,
+    activeByCurrency: Object.assign({}, zero),
+    activeByPlan: byPlan
+  };
+}
+
+function mrrUsdFromPlans(activeByPlan) {
+  let total = 0;
+  plans.PAID_PLAN_IDS.forEach((id) => {
+    const plan = plans.getPlan(id);
+    const count = Number(activeByPlan[id]) || 0;
+    if (plan && Number.isFinite(Number(plan.priceUsd))) {
+      total += count * Number(plan.priceUsd);
+    }
+  });
+  return Math.round(total * 100) / 100;
+}
+
 async function computeMrrAggregate() {
   const col = db.collection('subscriptions');
-  const currencies = Object.keys(plans.LOCAL_PRICES);
-
   const [sums, planCounts] = await Promise.all([
     Promise.all(
-      currencies.map((cur) =>
+      CURRENCIES.map((cur) =>
         col
           .where('status', '==', 'active')
           .where('currency', '==', cur)
@@ -132,7 +173,7 @@ async function computeMrrAggregate() {
 
   const mrr = {};
   const activeByCurrency = {};
-  currencies.forEach((cur, i) => {
+  CURRENCIES.forEach((cur, i) => {
     const data = sums[i].data();
     mrr[cur] = Number(data.total) || 0;
     activeByCurrency[cur] = Number(data.count) || 0;
@@ -143,50 +184,37 @@ async function computeMrrAggregate() {
     activeByPlan[id] = planCounts[i].data().count;
   });
 
-  return { mrr, mrrUsd: toUsd(mrr), activeByCurrency, activeByPlan };
+  const mrrUsd = mrrUsdFromPlans(activeByPlan) || toUsd(mrr);
+  return { mrr, mrrUsd, activeByCurrency, activeByPlan };
 }
 
-
-/* Plan B quand les index Firestore ne sont pas encore créés : on lit les abonnements actifs
-   (un seul filtre, donc aucun index spécial) et on additionne ici. */
 async function computeMrrScan() {
-  const currencies = Object.keys(plans.LOCAL_PRICES);
-  const snap = await db.collection('subscriptions').where('status', '==', 'active').limit(5000).get();
-  const mrr = {};
-  const activeByCurrency = {};
-  currencies.forEach((cur) => { mrr[cur] = 0; activeByCurrency[cur] = 0; });
-  const activeByPlan = {};
-  plans.PAID_PLAN_IDS.forEach((id) => { activeByPlan[id] = 0; });
+  const snap = await db.collection('subscriptions').where('status', '==', 'active').limit(MAX_MRR_SCAN).get();
+  const base = emptyMrr();
   snap.forEach((d) => {
     const s = d.data();
-    if (s.currency in mrr) {
-      mrr[s.currency] += Number(s.paidAmount) || 0;
-      activeByCurrency[s.currency] += 1;
-    }
-    if (s.planId in activeByPlan) activeByPlan[s.planId] += 1;
+    const cur = typeof s.currency === 'string' && s.currency in base.mrr ? s.currency : 'USD';
+    base.mrr[cur] += Number(s.paidAmount) || 0;
+    base.activeByCurrency[cur] += 1;
+    if (s.planId in base.activeByPlan) base.activeByPlan[s.planId] += 1;
   });
-  return { mrr, mrrUsd: toUsd(mrr), activeByCurrency, activeByPlan };
+  base.mrrUsd = mrrUsdFromPlans(base.activeByPlan) || toUsd(base.mrr);
+  return base;
 }
 
 async function computeMrr() {
   try {
     return await computeMrrAggregate();
   } catch (err) {
-    console.error('computeMrr (agrégats, index manquant ?):', err && err.message ? err.message : err);
+    console.error('computeMrr aggregate:', err && err.message ? err.message : err);
     try {
       return await computeMrrScan();
     } catch (err2) {
-      console.error('computeMrr (plan B):', err2 && err2.message ? err2.message : err2);
-      const zero = {};
-      Object.keys(plans.LOCAL_PRICES).forEach((cur) => { zero[cur] = 0; });
-      const byPlan = {};
-      plans.PAID_PLAN_IDS.forEach((id) => { byPlan[id] = 0; });
-      return { mrr: zero, mrrUsd: 0, activeByCurrency: Object.assign({}, zero), activeByPlan: byPlan };
+      console.error('computeMrr scan:', err2 && err2.message ? err2.message : err2);
+      return emptyMrr();
     }
   }
 }
-
-const MONTH_ID_RE = /^\d{4}-\d{2}$/;
 
 function addMaps(target, source) {
   Object.keys(source || {}).forEach((k) => {
@@ -199,8 +227,7 @@ async function buildStats() {
   const now = new Date();
   const ids = lastMonths(now);
 
-  // Une seule lecture de la petite collection adminStats (1 document par mois + « global »).
-  const [statsSnap, mrr] = await Promise.all([db.collection('adminStats').get(), computeMrr()]);
+  const [statsSnap, mrr] = await Promise.all([db.collection('adminStats').limit(36).get(), computeMrr()]);
   const byId = new Map();
   statsSnap.forEach((d) => byId.set(d.id, d.data()));
 
@@ -209,8 +236,7 @@ async function buildStats() {
 
   const months = ids.map((id) => monthView(id, byId.get(id) || null));
 
-  // Totaux depuis le début + détail par pays (dans la monnaie de chaque pays).
-  const totals = { paidCount: 0, gross: {}, fee: {}, net: {} };
+  const totals = { paidCount: 0, gross: {}, fee: {}, net: {}, grossUsd: 0, feeUsd: 0, netUsd: 0 };
   const countries = {};
   byId.forEach((data, id) => {
     if (!MONTH_ID_RE.test(id)) return;
@@ -232,6 +258,10 @@ async function buildStats() {
     });
   });
 
+  totals.grossUsd = toUsd(totals.gross);
+  totals.feeUsd = toUsd(totals.fee);
+  totals.netUsd = toUsd(totals.net);
+
   return {
     ok: true,
     generatedAtMs: now.getTime(),
@@ -251,7 +281,10 @@ async function buildStats() {
       paidCount: totals.paidCount,
       gross: cleanMap(totals.gross),
       fee: cleanMap(totals.fee),
-      net: cleanMap(totals.net)
+      net: cleanMap(totals.net),
+      grossUsd: totals.grossUsd,
+      feeUsd: totals.feeUsd,
+      netUsd: totals.netUsd
     },
     countries: Object.keys(countries).map((k) => countries[k]),
     thisMonth: months[0],
@@ -267,7 +300,7 @@ function userView(sub, authUser, now) {
     email: authUser && authUser.email ? authUser.email : null,
     name: authUser && authUser.displayName ? authUser.displayName : null,
     status: sub.status || 'expired',
-    planId: sub.planId || 'trial',
+    planId: sub.planId || null,
     country: sub.country || null,
     currency: sub.currency || null,
     createdAtMs: Number(sub.createdAtMs) || null,
@@ -301,7 +334,7 @@ router.get(
 router.get(
   '/users',
   wrap(async (req, res) => {
-    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 25));
+    const limit = Math.min(MAX_PAGE_LIMIT, Math.max(1, parseInt(req.query.limit, 10) || DEFAULT_PAGE_LIMIT));
     const status = typeof req.query.status === 'string' ? req.query.status : '';
     if (status && !STATUSES.includes(status)) return res.status(400).json({ error: 'invalid' });
 
@@ -315,15 +348,14 @@ router.get(
       if (status) query = query.where('status', '==', status);
       query = query.orderBy('createdAtMs', 'desc');
       if (before !== null) query = query.startAfter(before);
-      const snap = await query.limit(limit).get();
-      docs = snap.docs;
-      hasMore = snap.size === limit;
+      const snap = await query.limit(limit + 1).get();
+      hasMore = snap.size > limit;
+      docs = snap.docs.slice(0, limit);
     } catch (err) {
-      // Index (status + createdAtMs) pas encore créé : on filtre sans index, sur au plus 500 comptes.
-      console.error('users (index manquant ?):', err && err.message ? err.message : err);
+      console.error('users query:', err && err.message ? err.message : err);
       let fb = db.collection('subscriptions');
       if (status) fb = fb.where('status', '==', status);
-      const snap = await fb.limit(500).get();
+      const snap = await fb.limit(MAX_FALLBACK_SCAN).get();
       const all = snap.docs
         .filter((d) => before === null || (Number(d.data().createdAtMs) || 0) < before)
         .sort((a, b) => (Number(b.data().createdAtMs) || 0) - (Number(a.data().createdAtMs) || 0));
@@ -353,16 +385,18 @@ router.get(
 router.get(
   '/payments',
   wrap(async (req, res) => {
-    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 25));
+    const limit = Math.min(MAX_PAGE_LIMIT, Math.max(1, parseInt(req.query.limit, 10) || DEFAULT_PAGE_LIMIT));
     let query = db.collection('payments').orderBy('createdAtMs', 'desc');
     if (req.query.before !== undefined) {
       const before = Number(req.query.before);
       if (!Number.isFinite(before)) return res.status(400).json({ error: 'invalid' });
       query = query.startAfter(before);
     }
-    const snap = await query.limit(limit).get();
+    const snap = await query.limit(limit + 1).get();
+    const hasMore = snap.size > limit;
+    const docs = snap.docs.slice(0, limit);
 
-    const payments = snap.docs.map((d) => {
+    const payments = docs.map((d) => {
       const p = d.data();
       return {
         id: d.id,
@@ -385,7 +419,7 @@ router.get(
     return res.json({
       ok: true,
       payments,
-      nextBefore: snap.size === limit && Number.isFinite(last) ? last : null
+      nextBefore: hasMore && Number.isFinite(last) ? last : null
     });
   })
 );
@@ -394,8 +428,8 @@ router.get(
   '/alerts',
   wrap(async (_req, res) => {
     const [review, unmatched] = await Promise.all([
-      db.collection('payments').where('status', '==', 'REVIEW').limit(50).get(),
-      db.collection('unmatchedPayments').limit(50).get()
+      db.collection('payments').where('status', '==', 'REVIEW').limit(25).get(),
+      db.collection('unmatchedPayments').limit(25).get()
     ]);
 
     return res.json({
