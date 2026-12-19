@@ -215,7 +215,7 @@ tbody tr:hover { background: rgba(11, 107, 79, 0.06); }
 
 .content { position: relative; }
 .view.active { animation: viewIn 0.55s var(--ease-out) both; }
-.view.active > *, .view.active .panel, .view.active .stat, .view.active .quick button { animation: riseIn 0.6s var(--ease-out) both; }
+.view.active > *, .view.active .panel, .view.active .stat, .view.active .quick button { animation: riseIn 0.42s var(--ease-out) both; }
 .view.active > *:nth-child(1) { animation-delay: 0.02s; }
 .view.active > *:nth-child(2) { animation-delay: 0.07s; }
 .view.active > *:nth-child(3) { animation-delay: 0.12s; }
@@ -233,7 +233,7 @@ tbody tr:hover { background: rgba(11, 107, 79, 0.06); }
 .quick button:nth-child(3) { animation-delay: 0.2s; }
 .quick button:nth-child(4) { animation-delay: 0.25s; }
 @keyframes viewIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes riseIn { from { opacity: 0; transform: translateY(20px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(12px) scale(0.99); } to { opacity: 1; transform: none; } }
 
 .view-head h1 { background: linear-gradient(135deg, var(--navy) 30%, var(--green) 130%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 
@@ -320,12 +320,8 @@ body.app-body { padding-bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-b
   box-shadow: var(--sh-1);
   transition: transform 0.35s var(--ease-spring), box-shadow 0.35s var(--ease-out);
 }
-.stat::before { content: ''; position: absolute; left: 1.1rem; top: 0; width: 34px; height: 4px; border-radius: 0 0 6px 6px; background: var(--green); }
 .stat:hover { transform: translateY(-3px); box-shadow: var(--sh-2); }
-.stat.danger::before { background: var(--danger); }
-.stat.warn::before { background: var(--gold); }
 .stat.hero { border-color: rgba(255, 255, 255, 0.18); background: var(--grad-green); box-shadow: var(--sh-green); }
-.stat.hero::before { background: var(--gold); width: 46px; }
 .stat.hero > * { position: relative; z-index: 1; }
 
 /* Actions rapides */
@@ -350,7 +346,6 @@ body.app-body { padding-bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-b
 .item { background: transparent; border-bottom: 1px solid var(--glass-line); -webkit-backdrop-filter: none; backdrop-filter: none; transition: background 0.25s, padding 0.3s var(--ease-out); }
 button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
 .avatar { border-radius: 14px; background: linear-gradient(135deg, rgba(11, 107, 79, 0.16), rgba(244, 180, 0, 0.2)); }
-.empty .icon-box { animation: orbFloat 4s ease-in-out infinite; }
 
 .chips { padding: 0.15rem 0.1rem 0.5rem; }
 .chip { border-radius: var(--r-pill); border: 1px solid var(--glass-border); background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--sh-1); transition: transform 0.25s var(--ease-spring), background 0.25s, color 0.25s; }
@@ -446,9 +441,8 @@ button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
   overflow: hidden;
   transition: transform 0.4s var(--ease-spring), box-shadow 0.4s var(--ease-out), border-color 0.3s;
 }
-.plan::before { content: ''; position: absolute; right: -60px; top: -60px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(11, 107, 79, 0.14), transparent 70%); pointer-events: none; transition: transform 0.6s var(--ease-out); }
+.plan::before { display: none; content: ''; position: absolute; right: -60px; top: -60px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(11, 107, 79, 0.14), transparent 70%); pointer-events: none; transition: transform 0.6s var(--ease-out); }
 .plan:hover { transform: translateY(-6px); box-shadow: var(--sh-3); border-color: rgba(11, 107, 79, 0.3); }
-.plan:hover::before { transform: scale(1.4); }
 .plan h3 { font-size: 1.35rem; }
 .plan .muted { font-size: 0.9rem; min-height: 2.6em; }
 .plan-featured {
@@ -460,7 +454,6 @@ button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
     var(--grad-gold) border-box;
   box-shadow: var(--sh-gold), var(--sh-2);
 }
-.plan-featured::before { background: radial-gradient(circle, rgba(244, 180, 0, 0.34), transparent 70%); }
 .plan-flag { position: absolute; top: 14px; right: 14px; left: auto; }
 .plan.plan-lite { border-color: rgba(11, 107, 79, 0.22); }
 .price strong { font-size: clamp(1.7rem, 4.6vw, 2.2rem); letter-spacing: -0.03em; }
@@ -589,7 +582,7 @@ button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
 /* =====================================================================
    MOTION
    ===================================================================== */
-.reveal { transform: translateY(30px) scale(0.985); transition: opacity 0.9s var(--ease-out) var(--d, 0s), transform 0.9s var(--ease-out) var(--d, 0s); }
+.reveal { transform: translateY(18px) scale(0.99); transition: opacity 0.6s var(--ease-out) var(--d, 0s), transform 0.6s var(--ease-out) var(--d, 0s); }
 .reveal.in { transform: none; }
 .reveal-left { transform: translateX(-36px); }
 .reveal-right { transform: translateX(36px); }
@@ -632,8 +625,7 @@ button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
 .brand-name b { color: var(--green); font-weight: 700; }
 .chip { position: relative; overflow: hidden; }
 
-/* Les anciens filets colores du haut des cartes sont remplaces par la petite barre ::before */
-.stat.warn, .stat.danger { border-top-color: var(--glass-border); }
+/* Plus aucun filet ni barre coloree sur les cartes : l'etat passe par la couleur du contour (app.css) */
 .stat.hero { border-top-color: rgba(255, 255, 255, 0.18); }
 
 
