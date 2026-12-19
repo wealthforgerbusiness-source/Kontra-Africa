@@ -1,15 +1,17 @@
-import { initUI, $, $$, watchScroll, lockScroll, money } from './ui.js';
+import { initUI, $, $$, watchScroll, lockScroll } from './ui.js';
 import { API_URL, BACKEND_READY } from './config.js';
 
+const USD_PRICES = { starter: 3, standard: 5, business: 10, pro: 20 };
+
 const FALLBACK = {
-  BJ: { flag: 'assets/flags/benin.png', currency: 'XOF', methods: ['MTN MoMo', 'Moov Money', 'Celtiis Cash'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  BF: { flag: 'assets/flags/burkina-faso.png', currency: 'XOF', methods: ['Orange Money', 'Moov Money'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  CM: { flag: 'assets/flags/cameroun.png', currency: 'XAF', methods: ['MTN MoMo', 'Orange Money'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  CI: { flag: 'assets/flags/cote-ivoire.png', currency: 'XOF', methods: ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  ML: { flag: 'assets/flags/mali.png', currency: 'XOF', methods: ['Orange Money', 'Moov Money'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  CD: { flag: 'assets/flags/rdc.png', currency: 'CDF', methods: ['Vodacom', 'Airtel Money', 'Orange Money'], prices: { starter: 11250, business: 27000, pro: 56250 } },
-  SN: { flag: 'assets/flags/senegal.png', currency: 'XOF', methods: ['Orange Money', 'Wave', 'YAS'], prices: { starter: 2900, business: 6960, pro: 14500 } },
-  TG: { flag: 'assets/flags/togo.png', currency: 'XOF', methods: ['Moov Money', 'MTN MoMo'], prices: { starter: 2900, business: 6960, pro: 14500 } }
+  BJ: { flag: 'assets/flags/benin.png', currency: 'USD', methods: ['MTN MoMo', 'Moov Money', 'Celtiis Cash'], prices: USD_PRICES },
+  BF: { flag: 'assets/flags/burkina-faso.png', currency: 'USD', methods: ['Orange Money', 'Moov Money'], prices: USD_PRICES },
+  CM: { flag: 'assets/flags/cameroun.png', currency: 'USD', methods: ['MTN MoMo', 'Orange Money'], prices: USD_PRICES },
+  CI: { flag: 'assets/flags/cote-ivoire.png', currency: 'USD', methods: ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money'], prices: USD_PRICES },
+  ML: { flag: 'assets/flags/mali.png', currency: 'USD', methods: ['Orange Money', 'Moov Money'], prices: USD_PRICES },
+  CD: { flag: 'assets/flags/rdc.png', currency: 'USD', methods: ['Vodacom', 'Airtel Money', 'Orange Money'], prices: USD_PRICES },
+  SN: { flag: 'assets/flags/senegal.png', currency: 'USD', methods: ['Orange Money', 'Wave', 'YAS'], prices: USD_PRICES },
+  TG: { flag: 'assets/flags/togo.png', currency: 'USD', methods: ['Moov Money', 'MTN MoMo'], prices: USD_PRICES }
 };
 
 const TIMEZONES = {
@@ -24,7 +26,7 @@ const TIMEZONES = {
   'Africa/Douala': 'CM'
 };
 
-const PLAN_IDS = ['starter', 'business', 'pro'];
+const PLAN_IDS = ['starter', 'standard', 'business', 'pro'];
 const STORAGE_KEY = 'kontra_country';
 let data = FALLBACK;
 
@@ -57,7 +59,11 @@ function guessCountry() {
 }
 
 function safeFlag(path) {
-  return typeof path === 'string' && /^assets\/flags\/[a-z0-9-]+\.png$/.test(path) ? path : null;
+  return typeof path === 'string' && /^(?:\.\.\/)?assets\/flags\/[a-z0-9-]+\.png$/.test(path) ? path : null;
+}
+
+function formatUsd(amount) {
+  return Number.isInteger(amount) ? amount + ' $' : amount.toFixed(2).replace('.', ',') + ' $';
 }
 
 function renderCountry(code, animate) {
@@ -80,7 +86,7 @@ function renderCountry(code, animate) {
     const node = $('[data-plan="' + id + '"]');
     const price = entry.prices ? Number(entry.prices[id]) : NaN;
     if (!node || !Number.isFinite(price)) return;
-    node.textContent = money(price, entry.currency);
+    node.textContent = formatUsd(price);
     if (animate) {
       node.classList.remove('swap');
       void node.offsetWidth;
@@ -124,7 +130,7 @@ async function loadCatalog() {
       if (PLAN_IDS.some((id) => !(id in prices))) return;
       next[c.code] = {
         flag: safeFlag(c.flag) || FALLBACK[c.code].flag,
-        currency: String(c.currency || FALLBACK[c.code].currency),
+        currency: 'USD',
         methods: c.methods.map((m) => String(m)).slice(0, 6),
         prices
       };
@@ -214,7 +220,6 @@ function setupDrawer() {
   });
 }
 
-
 function setupCarousels() {
   $$('[data-carousel]').forEach((track) => {
     const items = Array.from(track.children);
@@ -268,7 +273,6 @@ function wakeBackend() {
   fetch(API_URL + '/health', { cache: 'no-store', mode: 'cors' }).catch(() => {});
 }
 
-/* ========= Installation de l'application (Android, iPhone, ordinateur) ========= */
 let installEvent = null;
 
 window.addEventListener('beforeinstallprompt', (event) => {
@@ -346,7 +350,8 @@ async function onInstallClick() {
       await prompt.prompt();
       await prompt.userChoice;
     } catch (_err) {
-      /* l'utilisateur a refusé ou le navigateur a bloqué : on ne montre rien de plus */
+      refreshInstall();
+      return;
     }
     refreshInstall();
     return;
