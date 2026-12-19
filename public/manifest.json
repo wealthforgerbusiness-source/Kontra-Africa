@@ -18,13 +18,13 @@
   ],
   "icons": [
     {
-      "src": "assets/logo/icon-192.png",
+      "src": "assets/logo/logo-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/logo/icon-512.png",
+      "src": "assets/logo/logo-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
@@ -50,7 +50,7 @@
       "url": "./app.html#sale",
       "icons": [
         {
-          "src": "assets/logo/icon-192.png",
+          "src": "assets/logo/logo-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -63,7 +63,7 @@
       "url": "./app.html#debts",
       "icons": [
         {
-          "src": "assets/logo/icon-192.png",
+          "src": "assets/logo/logo-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -76,11 +76,15 @@
       "url": "./app.html#stock",
       "icons": [
         {
-          "src": "assets/logo/icon-192.png",
+          "src": "assets/logo/logo-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
       ]
     }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
   ]
 }
