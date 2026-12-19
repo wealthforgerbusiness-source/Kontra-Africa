@@ -1,17 +1,18 @@
 import { initUI, $, $$, watchScroll, lockScroll } from './ui.js';
 import { API_URL, BACKEND_READY } from './config.js';
 
+const FLAG_BASE = 'https://raw.githubusercontent.com/wealthforgerbusiness-source/Kontra-Africa/main/assets/flags/';
 const USD_PRICES = { starter: 3, standard: 5, business: 10, pro: 20 };
 
 const FALLBACK = {
-  BJ: { flag: 'assets/flags/benin.png', currency: 'USD', methods: ['MTN MoMo', 'Moov Money', 'Celtiis Cash'], prices: USD_PRICES },
-  BF: { flag: 'assets/flags/burkina-faso.png', currency: 'USD', methods: ['Orange Money', 'Moov Money'], prices: USD_PRICES },
-  CM: { flag: 'assets/flags/cameroun.png', currency: 'USD', methods: ['MTN MoMo', 'Orange Money'], prices: USD_PRICES },
-  CI: { flag: 'assets/flags/cote-ivoire.png', currency: 'USD', methods: ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money'], prices: USD_PRICES },
-  ML: { flag: 'assets/flags/mali.png', currency: 'USD', methods: ['Orange Money', 'Moov Money'], prices: USD_PRICES },
-  CD: { flag: 'assets/flags/rdc.png', currency: 'USD', methods: ['Vodacom', 'Airtel Money', 'Orange Money'], prices: USD_PRICES },
-  SN: { flag: 'assets/flags/senegal.png', currency: 'USD', methods: ['Orange Money', 'Wave', 'YAS'], prices: USD_PRICES },
-  TG: { flag: 'assets/flags/togo.png', currency: 'USD', methods: ['Moov Money', 'MTN MoMo'], prices: USD_PRICES }
+  BJ: { flag: FLAG_BASE + 'benin.png', currency: 'USD', methods: ['MTN MoMo', 'Moov Money', 'Celtiis Cash'], prices: USD_PRICES },
+  BF: { flag: FLAG_BASE + 'burkina-faso.png', currency: 'USD', methods: ['Orange Money', 'Moov Money'], prices: USD_PRICES },
+  CM: { flag: FLAG_BASE + 'cameroun.png', currency: 'USD', methods: ['MTN MoMo', 'Orange Money'], prices: USD_PRICES },
+  CI: { flag: FLAG_BASE + 'cote-ivoire.png', currency: 'USD', methods: ['Orange Money', 'MTN MoMo', 'Wave', 'Moov Money'], prices: USD_PRICES },
+  ML: { flag: FLAG_BASE + 'mali.png', currency: 'USD', methods: ['Orange Money', 'Moov Money'], prices: USD_PRICES },
+  CD: { flag: FLAG_BASE + 'rdc.png', currency: 'USD', methods: ['Vodacom', 'Airtel Money', 'Orange Money'], prices: USD_PRICES },
+  SN: { flag: FLAG_BASE + 'senegal.png', currency: 'USD', methods: ['Orange Money', 'Wave', 'YAS'], prices: USD_PRICES },
+  TG: { flag: FLAG_BASE + 'togo.png', currency: 'USD', methods: ['Moov Money', 'MTN MoMo'], prices: USD_PRICES }
 };
 
 const TIMEZONES = {
@@ -58,8 +59,12 @@ function guessCountry() {
   return 'CI';
 }
 
-function safeFlag(path) {
-  return typeof path === 'string' && /^(?:\.\.\/)?assets\/flags\/[a-z0-9-]+\.png$/.test(path) ? path : null;
+function resolveFlag(path, code) {
+  if (typeof path === 'string') {
+    const match = /([a-z0-9-]+\.png)$/.exec(path);
+    if (match) return FLAG_BASE + match[1];
+  }
+  return FALLBACK[code] ? FALLBACK[code].flag : '';
 }
 
 function formatUsd(amount) {
@@ -71,8 +76,8 @@ function renderCountry(code, animate) {
   if (!entry) return;
 
   const flag = $('#country-flag');
-  const flagPath = safeFlag(entry.flag) || FALLBACK[code].flag;
-  if (flag && flag.getAttribute('src') !== flagPath) {
+  const flagPath = resolveFlag(entry.flag, code);
+  if (flag && flagPath && flag.getAttribute('src') !== flagPath) {
     flag.setAttribute('src', flagPath);
     const select = $('#country');
     const label = select && select.selectedOptions[0] ? select.selectedOptions[0].textContent : '';
@@ -129,7 +134,7 @@ async function loadCatalog() {
       });
       if (PLAN_IDS.some((id) => !(id in prices))) return;
       next[c.code] = {
-        flag: safeFlag(c.flag) || FALLBACK[c.code].flag,
+        flag: resolveFlag(c.flag, c.code),
         currency: 'USD',
         methods: c.methods.map((m) => String(m)).slice(0, 6),
         prices
