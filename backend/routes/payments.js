@@ -19,6 +19,11 @@ const ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
+function getSaspayKey() {
+  const key = process.env.SASPAY_SECRET_KEY || process.env.SASPAY_API_KEY || '';
+  return typeof key === 'string' ? key.trim() : '';
+}
+
 async function requireUser(req, res, next) {
   const match = /^Bearer\s+(\S+)$/.exec(req.get('Authorization') || '');
   if (!match) return res.status(401).json({ error: 'unauthorized' });
@@ -70,21 +75,49 @@ function readBody(req) {
   };
 }
 
-async function createSession(payload) {
+function summarizeProviderError(json) {
+  if (!json || typeof json !== 'object') return 'empty_response';
+  if (json.error && typeof json.error === 'object') {
+    const code = typeof json.error.code === 'string' ? json.error.code : '';
+    const msg = typeof json.error.message === 'string' ? json.error.message : '';
+    return [code, msg].filter(Boolean).join(': ').slice(0, 200) || 'provider_error';
+  }
+  if (typeof json.message === 'string') return json.message.slice(0, 200);
+  try {
+    return JSON.stringify(json).slice(0, 200);
+  } catch (_err) {
+    return 'unserializable_error';
+  }
+}
+
+async function createSession(payload, idempotencyKey) {
+  const apiKey = getSaspayKey();
+  if (!apiKey) {
+    const err = new Error('missing_saspay_key');
+    err.name = 'ConfigError';
+    throw err;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(SASPAY_CHECKOUT_URL, {
       method: 'POST',
       headers: {
-        Authorization: 'Bearer ' + process.env.SASPAY_SECRET_KEY,
-        'Content-Type': 'application/json'
+        Authorization: 'Bearer ' + apiKey,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey
       },
       body: JSON.stringify(payload),
       signal: controller.signal
     });
-    const json = await response.json().catch(() => null);
-    return { status: response.status, json };
+    const rawText = await response.text();
+    let json = null;
+    try {
+      json = rawText ? JSON.parse(rawText) : null;
+    } catch (_err) {
+      json = null;
+    }
+    return { status: response.status, json, rawText: rawText.slice(0, 300) };
   } finally {
     clearTimeout(timer);
   }
@@ -173,36 +206,53 @@ router.post(
     ]);
 
     const name = String(req.user.name || email.split('@')[0]).slice(0, 80);
-    const returnUrl =
-      String(process.env.APP_BASE_URL).replace(/\/+$/, '') + '/app.html?payment=' + paymentId;
+    const baseUrl = String(process.env.APP_BASE_URL || '').replace(/\/+$/, '');
+    const returnUrl = baseUrl + '/app.html?payment=' + paymentId;
 
     let result;
     try {
-      result = await createSession({
-        amount: Number(quote.amount).toFixed(2),
-        currency: BILLING_CURRENCY,
-        description: 'Kontra Africa - ' + plan.name + ' [KA:' + paymentId + ']',
-        country,
-        customer_email: email,
-        customer_name: name,
-        return_url: returnUrl,
-        metadata: { payment_id: paymentId, uid, plan_id: planId, country }
-      });
+      result = await createSession(
+        {
+          amount: Number(quote.amount).toFixed(2),
+          currency: BILLING_CURRENCY,
+          description: 'Kontra Africa - ' + plan.name + ' [KA:' + paymentId + ']',
+          country,
+          customer_email: email,
+          customer_name: name,
+          return_url: returnUrl,
+          metadata: { payment_id: paymentId, uid, plan_id: planId, country }
+        },
+        paymentId
+      );
     } catch (err) {
-      console.error('SasPay indisponible:', err && err.name ? err.name : 'error');
-      await payRef.update({ status: 'FAILED', failReason: 'provider_unreachable' });
-      return res.status(502).json({ error: 'payment_provider_error' });
+      const reason = err && err.name ? err.name : 'error';
+      console.error('SasPay indisponible:', reason);
+      await payRef.update({
+        status: 'FAILED',
+        failReason: reason === 'ConfigError' ? 'provider_not_configured' : 'provider_unreachable'
+      });
+      return res.status(reason === 'ConfigError' ? 500 : 502).json({ error: 'payment_provider_error' });
     }
 
-    const data = result.json && result.json.data;
-    const checkoutUrl = data ? safeCheckoutUrl(data.checkout_url) : null;
+    const data =
+      result.json && result.json.data && typeof result.json.data === 'object'
+        ? result.json.data
+        : result.json && result.json.checkout_url
+          ? result.json
+          : null;
+    const rawCheckoutUrl = data ? data.checkout_url : null;
+    const checkoutUrl = safeCheckoutUrl(rawCheckoutUrl);
+    const httpOk = result.status >= 200 && result.status < 300;
+    const apiOk = !result.json || result.json.success !== false;
 
-    if (result.status !== 201 || !result.json || result.json.success !== true || !checkoutUrl) {
-      console.error('SasPay a refusé la session, HTTP ' + result.status);
+    if (!httpOk || !apiOk || !checkoutUrl) {
+      const detail = result.json ? summarizeProviderError(result.json) : result.rawText || 'no_body';
+      console.error('SasPay a refuse la session, HTTP ' + result.status + ':', detail);
       await payRef.update({
         status: 'FAILED',
         failReason: 'provider_rejected',
-        providerHttp: result.status
+        providerHttp: result.status,
+        providerError: detail
       });
       return res.status(502).json({ error: 'payment_provider_error' });
     }
