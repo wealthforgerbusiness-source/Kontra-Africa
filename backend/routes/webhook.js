@@ -10,16 +10,21 @@ const FieldValue = admin.firestore.FieldValue;
 const router = express.Router();
 
 const VERIFY_BASE = 'https://api.saspay.me/api/v1/payments/';
+const SESSION_BASE = 'https://api.saspay.me/api/v1/checkout-sessions/';
 const TOLERANCE_SECONDS = 300;
 const REQUEST_TIMEOUT_MS = 15000;
 const DAY_MS = 86400000;
 const ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const MARK_RE = /\[KA:([A-Za-z0-9_-]{8,64})\]/;
-const SESSION_BASE = 'https://api.saspay.me/api/v1/checkout-sessions/';
 const OK_STATUS = ['SUCCESS', 'SUCCESSFUL', 'COMPLETED', 'PAID', 'PAYE', 'PAYÉ'];
 const isOk = (v) => OK_STATUS.includes(String(v || '').toUpperCase());
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
+
+function getSaspayKey() {
+  const key = process.env.SASPAY_SECRET_KEY || process.env.SASPAY_API_KEY || '';
+  return typeof key === 'string' ? key.trim() : '';
+}
 
 function num(value) {
   const n = Number(value);
@@ -43,12 +48,14 @@ function validSignature(req, secret) {
 }
 
 async function verifyPayment(txId) {
+  const apiKey = getSaspayKey();
+  if (!apiKey) return { status: 500, json: null };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(VERIFY_BASE + encodeURIComponent(txId) + '/verify/', {
       method: 'GET',
-      headers: { Authorization: 'Bearer ' + process.env.SASPAY_SECRET_KEY },
+      headers: { Authorization: 'Bearer ' + apiKey },
       signal: controller.signal
     });
     const json = await response.json().catch(() => null);
@@ -138,7 +145,7 @@ async function activate(payRef, txId, data, verified) {
       return { skip: 'already', uid: pay.uid, needsClaims: pay.claimsSynced === false };
     }
 
-    if (verified.currency && verified.currency !== pay.currency) {
+    if (!verified.currency || verified.currency.toUpperCase() !== String(pay.currency || '').toUpperCase()) {
       t.update(payRef, { status: 'REVIEW', failReason: 'currency_mismatch', saspayTxId: txId });
       return { skip: 'review' };
     }
@@ -262,7 +269,7 @@ async function confirmAndActivate(payRef, txId, data, event) {
   if (!ref) ref = await findPaymentRef(txId, data, vData);
   if (!ref) {
     await storeUnmatched(txId, event, data, 'no_matching_payment');
-    console.error('Paiement réussi sans correspondance, id ' + txId);
+    console.error('Paiement reussi sans correspondance, id ' + txId);
     return { code: 200 };
   }
 
@@ -272,9 +279,19 @@ async function confirmAndActivate(payRef, txId, data, event) {
   };
   const merged = Object.assign({}, vData, data);
   const result = await activate(ref, txId, merged, verified);
-  if (result === 'review') console.error('Paiement à vérifier manuellement, id ' + txId);
+  if (result === 'review') console.error('Paiement a verifier manuellement, id ' + txId);
   return { code: 200, result };
 }
+
+router.get('/', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  return res.status(200).json({ ok: true });
+});
+
+router.head('/', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  return res.status(200).end();
+});
 
 router.post(
   '/',
@@ -335,13 +352,15 @@ function pickTxId(obj) {
 
 router.confirmFromSession = async function confirmFromSession(payRef, pay) {
   if (!pay || pay.status !== 'PENDING' || !pay.saspaySessionId) return false;
+  const apiKey = getSaspayKey();
+  if (!apiKey) return false;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let json = null;
   try {
-    const response = await fetch(SESSION_BASE + encodeURIComponent(pay.saspaySessionId) + '/', {
+    const response = await fetch(SESSION_BASE + encodeURIComponent(pay.saspaySessionId) + '/status/', {
       method: 'GET',
-      headers: { Authorization: 'Bearer ' + process.env.SASPAY_SECRET_KEY },
+      headers: { Authorization: 'Bearer ' + apiKey },
       signal: controller.signal
     });
     if (response.status !== 200) return false;
