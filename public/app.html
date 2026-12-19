@@ -23,9 +23,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/app.css">
-  <link rel="stylesheet" href="css/glass.css">
+  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/app.css?v=10">
+  <link rel="stylesheet" href="css/glass.css?v=10">
   <style>
     .fx-bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:0 0 1rem}
     .fx-seg{display:inline-flex;flex:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px}
@@ -38,6 +38,10 @@
     .fx-edit svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     @media(min-width:700px){.fx-bar{justify-content:flex-start;gap:.75rem}}
     .notice-bottom{margin:1.25rem 0 0}
+    .notes{display:grid;gap:.65rem;width:100%;padding:0;margin:1rem 0 0;list-style:none}
+    .notes li{display:block;position:relative;padding:.85rem 1rem .85rem 1.85rem;line-height:1.5;text-align:left;word-break:normal;overflow-wrap:break-word}
+    .notes li span{display:block;word-break:normal;overflow-wrap:break-word}
+    .notes li b{display:inline;white-space:normal;word-break:normal}
   </style>
 </head>
 <body class="app-body is-auth">
@@ -81,7 +85,7 @@
     <header class="topbar">
       <a class="brand hide-desktop" href="index.html" aria-label="Kontra Africa"><img src="assets/logo/logo-192.png" width="34" height="34" alt=""><span class="brand-name">Kontra <b>Africa</b></span></a>
       <span class="topbar-title hide-mobile" id="topbar-title">Accueil</span>
-      <button class="plan-pill" id="plan-pill" type="button" aria-label="Voir mon offre">Essai</button>
+      <button class="plan-pill" id="plan-pill" type="button" aria-label="Voir mon offre">Offre</button>
     </header>
 
     <main class="content" id="content">
@@ -221,19 +225,19 @@
     <div class="container">
       <div class="paywall-bar"><a class="brand" href="index.html"><img src="assets/logo/logo-192.png" width="36" height="36" alt=""><span class="brand-name">Kontra <b>Africa</b></span></a><button class="btn btn-ghost btn-sm" id="paywall-close" type="button">Fermer</button></div>
       <div class="paywall">
-        <div class="paywall-head"><p class="eyebrow" id="paywall-eyebrow">Votre offre</p><h2 id="paywall-title">Choisissez votre offre</h2><p id="paywall-sub">Payez par Mobile Money dans votre monnaie. Aucun renouvellement automatique.</p></div>
-        <div class="country-pick"><img class="flag flag-md" id="pw-flag" src="assets/flags/cote-ivoire.png" width="320" height="180" alt="Drapeau du pays choisi"><label class="field"><span>Votre pays</span><select id="pw-country"><option value="BJ">Bénin</option><option value="BF">Burkina Faso</option><option value="CM">Cameroun</option><option value="CI" selected>Côte d’Ivoire</option><option value="ML">Mali</option><option value="CD">RD Congo</option><option value="SN">Sénégal</option><option value="TG">Togo</option></select></label></div>
+        <div class="paywall-head"><p class="eyebrow" id="paywall-eyebrow">Votre offre</p><h2 id="paywall-title">Choisissez votre offre</h2><p id="paywall-sub">Paiement sécurisé en USD par Mobile Money. Aucun renouvellement automatique.</p></div>
+        <div class="country-pick"><img class="flag flag-md" id="pw-flag" src="https://raw.githubusercontent.com/wealthforgerbusiness-source/Kontra-Africa/main/assets/flags/cote-ivoire.png" width="320" height="180" alt="Drapeau du pays choisi"><label class="field"><span>Votre pays</span><select id="pw-country"><option value="BJ">Bénin</option><option value="BF">Burkina Faso</option><option value="CM">Cameroun</option><option value="CI" selected>Côte d’Ivoire</option><option value="ML">Mali</option><option value="CD">RD Congo</option><option value="SN">Sénégal</option><option value="TG">Togo</option></select></label></div>
         <p class="text-center muted methods-line">Paiement possible avec : <b id="pw-methods"></b></p>
         <div class="plans">
-          <article class="plan" data-plan-card="starter"><h3>Starter</h3><p class="muted">Pour démarrer et ranger votre boutique.</p><p class="price"><strong data-pw-price="starter">—</strong><small>par mois · environ 3 $</small></p><ul class="checks"><li>50 produits</li><li>100 ventes par mois</li><li>10 clients à crédit</li><li>10 relances par mois</li></ul><button class="btn btn-ghost btn-block" type="button" data-choose="starter">Choisir Starter</button></article>
-          <article class="plan" data-plan-card="standard"><h3>Standard</h3><p class="muted">Pour les boutiques qui grandissent.</p><p class="price"><strong data-pw-price="standard">—</strong><small>par mois · environ 5 $</small></p><ul class="checks"><li>200 produits</li><li>500 ventes par mois</li><li>30 clients à crédit</li><li>30 relances par mois</li></ul><button class="btn btn-ghost btn-block" type="button" data-choose="standard">Choisir Standard</button></article>
-          <article class="plan plan-featured" data-plan-card="business"><span class="badge badge-gold plan-flag">Le plus choisi</span><h3>Business</h3><p class="muted">Pour les boutiques qui vendent tous les jours.</p><p class="price"><strong data-pw-price="business">—</strong><small>par mois · environ 10 $</small></p><ul class="checks"><li>1 000 produits</li><li>2 000 ventes par mois</li><li>100 clients à crédit</li><li>100 relances par mois</li><li>Export PDF et Excel</li></ul><button class="btn btn-gold btn-block" type="button" data-choose="business">Choisir Business</button></article>
-          <article class="plan" data-plan-card="pro"><h3>Pro</h3><p class="muted">Pour les grosses boutiques et les grossistes.</p><p class="price"><strong data-pw-price="pro">—</strong><small>par mois · environ 20 $</small></p><ul class="checks"><li>5 000 produits</li><li>10 000 ventes par mois</li><li>500 clients à crédit</li><li>500 relances par mois</li><li>Export PDF et Excel</li></ul><button class="btn btn-ghost btn-block" type="button" data-choose="pro">Choisir Pro</button></article>
+          <article class="plan" data-plan-card="starter"><h3>Starter</h3><p class="muted">Pour démarrer et ranger votre boutique.</p><p class="price"><strong data-pw-price="starter">3 $</strong><small>par mois</small></p><ul class="checks"><li>50 produits</li><li>100 ventes par mois</li><li>10 clients à crédit</li><li>10 relances par mois</li></ul><button class="btn btn-ghost btn-block" type="button" data-choose="starter">Choisir Starter</button></article>
+          <article class="plan" data-plan-card="standard"><h3>Standard</h3><p class="muted">Pour les boutiques qui grandissent.</p><p class="price"><strong data-pw-price="standard">5 $</strong><small>par mois</small></p><ul class="checks"><li>200 produits</li><li>500 ventes par mois</li><li>30 clients à crédit</li><li>30 relances par mois</li></ul><button class="btn btn-ghost btn-block" type="button" data-choose="standard">Choisir Standard</button></article>
+          <article class="plan plan-featured" data-plan-card="business"><span class="badge badge-gold plan-flag">Le plus choisi</span><h3>Business</h3><p class="muted">Pour les boutiques qui vendent tous les jours.</p><p class="price"><strong data-pw-price="business">10 $</strong><small>par mois</small></p><ul class="checks"><li>1 000 produits</li><li>2 000 ventes par mois</li><li>100 clients à crédit</li><li>100 relances par mois</li><li>Export PDF et Excel</li></ul><button class="btn btn-gold btn-block" type="button" data-choose="business">Choisir Business</button></article>
+          <article class="plan" data-plan-card="pro"><h3>Pro</h3><p class="muted">Pour les grosses boutiques et les grossistes.</p><p class="price"><strong data-pw-price="pro">20 $</strong><small>par mois</small></p><ul class="checks"><li>5 000 produits</li><li>10 000 ventes par mois</li><li>500 clients à crédit</li><li>500 relances par mois</li><li>Export PDF et Excel</li></ul><button class="btn btn-ghost btn-block" type="button" data-choose="pro">Choisir Pro</button></article>
         </div>
         <div class="pay-summary hide" id="pay-summary" aria-live="polite"></div>
         <div class="pay-wait hide" id="pay-wait" role="status" aria-live="polite"><div class="square-loader"></div><p id="pay-wait-text">Confirmation du paiement en cours…</p></div>
         <p class="error text-center hide" id="pay-error" role="alert" style="margin-top:1rem"></p>
-        <ul class="notes"><li><b>Sans renouvellement automatique</b> : vous payez chaque mois, quand vous voulez.</li><li><b>Changement d’offre</b> : vers le haut, le temps déjà payé est déduit. Vers le bas, le changement s’applique au prochain renouvellement.</li><li><b>Paiement sécurisé</b> par SasPay. Nous ne voyons jamais votre code Mobile Money.</li></ul>
+        <ul class="notes"><li><span><b>Sans renouvellement automatique</b> : vous payez chaque mois, quand vous voulez.</span></li><li><span><b>Changement d’offre</b> : vers le haut, le temps déjà payé est déduit. Vers le bas, le changement s’applique au prochain renouvellement.</span></li><li><span><b>Paiement sécurisé</b> par SasPay. Nous ne voyons jamais votre code Mobile Money.</span></li></ul>
       </div>
     </div>
   </div>
