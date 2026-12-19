@@ -1,6 +1,5 @@
 'use strict';
 
-const crypto = require('crypto');
 const express = require('express');
 const admin = require('firebase-admin');
 const plans = require('../config/plans');
@@ -15,6 +14,14 @@ const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || 'optisitedigital@gmail.com
   .trim()
   .toLowerCase();
 
+const EMPTY_LIMITS = {
+  products: 0,
+  salesPerMonth: 0,
+  customers: 0,
+  remindersPerMonth: 0,
+  users: 0
+};
+
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
 async function requireUser(req, res, next) {
@@ -26,21 +33,6 @@ async function requireUser(req, res, next) {
   } catch (_err) {
     return res.status(401).json({ error: 'unauthorized' });
   }
-}
-
-function normalizeEmail(email) {
-  const lower = String(email || '').trim().toLowerCase();
-  const at = lower.lastIndexOf('@');
-  if (at < 1) return lower;
-  let local = lower.slice(0, at).split('+')[0];
-  let domain = lower.slice(at + 1);
-  if (domain === 'googlemail.com') domain = 'gmail.com';
-  if (domain === 'gmail.com') local = local.replace(/\./g, '');
-  return local + '@' + domain;
-}
-
-function emailKey(email) {
-  return crypto.createHash('sha256').update(normalizeEmail(email)).digest('hex');
 }
 
 function isAdminUser(decoded) {
@@ -56,7 +48,7 @@ async function syncClaims(uid, sub, makeAdmin) {
   const current = user.customClaims || {};
   const next = Object.assign({}, current, {
     subUntil: Number(sub.expiresAtMs) || 0,
-    plan: sub.planId
+    plan: sub.planId || ''
   });
   if (makeAdmin) next.admin = true;
   else delete next.admin;
@@ -77,14 +69,14 @@ function view(sub, now, makeAdmin) {
   const expiresAtMs = Number(sub.expiresAtMs) || 0;
   const lapsed = expiresAtMs <= now;
   const status = sub.status === 'expired' || lapsed ? 'expired' : sub.status;
-  const plan = plans.getPlan(sub.planId) || plans.getPlan('trial');
+  const plan = plans.getPlan(sub.planId) || null;
   const deleteAtMs = Number(sub.deleteAtMs) || null;
 
   return {
     status,
-    planId: plan.id,
-    planName: plan.name,
-    limits: plan.limits,
+    planId: plan ? plan.id : null,
+    planName: plan ? plan.name : 'Aucun forfait',
+    limits: plan ? plan.limits : EMPTY_LIMITS,
     expiresAtMs,
     daysLeft: lapsed ? 0 : Math.ceil((expiresAtMs - now) / DAY_MS),
     deleteAtMs,
@@ -112,11 +104,10 @@ router.post(
     const makeAdmin = isAdminUser(req.user);
     const now = Date.now();
     const subRef = db.collection('subscriptions').doc(uid);
-    const trialRef = db.collection('usedTrials').doc(emailKey(email));
     const statsRef = db.collection('adminStats').doc('global');
 
     const sub = await db.runTransaction(async (t) => {
-      const [subSnap, trialSnap] = await Promise.all([t.get(subRef), t.get(trialRef)]);
+      const subSnap = await t.get(subRef);
 
       if (subSnap.exists) {
         const current = subSnap.data();
@@ -130,36 +121,19 @@ router.post(
 
       if (!makeAdmin && !accepted) return null;
 
-      const trialAvailable = !trialSnap.exists;
       const terms = accepted ? { termsVersion: TERMS_VERSION, termsAcceptedAtMs: now } : {};
-      let doc;
-      if (trialAvailable) {
-        const end = now + plans.BILLING.trialDays * DAY_MS;
-        doc = Object.assign(
-          {
-            status: 'trial',
-            planId: 'trial',
-            createdAtMs: now,
-            trialEndsAtMs: end,
-            expiresAtMs: end,
-            updatedAtMs: now
-          },
-          terms
-        );
-        t.create(trialRef, { createdAtMs: now });
-      } else {
-        doc = Object.assign(
-          {
-            status: 'expired',
-            planId: 'trial',
-            createdAtMs: now,
-            expiresAtMs: now,
-            deleteAtMs: now + plans.BILLING.trialGraceDays * DAY_MS,
-            updatedAtMs: now
-          },
-          terms
-        );
-      }
+      const graceDays = Number(plans.BILLING.expiredGraceDays) || 30;
+      const doc = Object.assign(
+        {
+          status: 'expired',
+          planId: null,
+          createdAtMs: now,
+          expiresAtMs: now,
+          deleteAtMs: now + graceDays * DAY_MS,
+          updatedAtMs: now
+        },
+        terms
+      );
 
       t.create(subRef, doc);
       if (!makeAdmin) {
@@ -168,7 +142,7 @@ router.post(
           {
             counters: {
               total: FieldValue.increment(1),
-              [trialAvailable ? 'trial' : 'expired']: FieldValue.increment(1)
+              expired: FieldValue.increment(1)
             },
             updatedAtMs: now
           },
@@ -202,9 +176,10 @@ router.get(
     const sub = snap.data();
     const now = Date.now();
     const makeAdmin = isAdminUser(req.user);
+    const expectedPlan = sub.planId || '';
     const stale =
       req.user.subUntil !== (Number(sub.expiresAtMs) || 0) ||
-      req.user.plan !== sub.planId ||
+      (req.user.plan || '') !== expectedPlan ||
       Boolean(req.user.admin) !== makeAdmin;
 
     return res.json({
