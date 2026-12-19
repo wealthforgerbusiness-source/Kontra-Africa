@@ -1,10 +1,3 @@
-/* =====================================================================
-   Kontra Africa - Couche de design "Glass"
-   Couleurs de base conservees : vert #0B6B4F, or #F4B400, marine #0F172A.
-   Charge APRES style.css / app.css / landing.css : remplace les formes
-   carrees par des formes arrondies, ajoute le verre depoli et le motion.
-   ===================================================================== */
-
 :root {
   --r-xs: 10px;
   --r-sm: 14px;
@@ -37,23 +30,19 @@
   --line-soft: rgba(15, 23, 42, 0.07);
 }
 
-/* ---------- Reset des formes ---------- */
 html { background: #F4F7F5; }
 
-/* ---------- Fond : aurore douce vert / or ---------- */
 body { background: #F4F7F5; }
 body.app-body { background-color: #F3F8F5; }
 body.app-body.is-auth { background-color: #F3F8F5; }
 .section-soft { background: transparent; }
 
-/* ---------- Typographie ---------- */
 h1, h2, h3, h4 { letter-spacing: -0.025em; }
 .mark { border-radius: 8px; padding: 0 0.3em; background: var(--grad-gold); }
 .accent, .accent .w { background: var(--grad-green); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 .eyebrow { padding: 0.4rem 0.85rem; border-radius: var(--r-pill); background: var(--glass-bg); border: 1px solid var(--glass-border); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--sh-1); font-size: 0.72rem; }
 .eyebrow::before { width: 8px; height: 8px; border-radius: 50%; background: var(--grad-gold); }
 
-/* ---------- Boutons ---------- */
 .btn {
   border: 0;
   border-radius: var(--r-md);
@@ -96,7 +85,6 @@ h1, h2, h3, h4 { letter-spacing: -0.025em; }
 .link-btn { display: inline-flex; align-items: center; gap: 0.35rem; text-decoration: none; border-radius: var(--r-xs); }
 .link-btn:hover { color: var(--green-d); }
 
-/* ---------- Champs ---------- */
 .field :is(input, select, textarea), .search input, .calc input {
   border: 1px solid rgba(15, 23, 42, 0.1);
   border-radius: var(--r-sm);
@@ -115,7 +103,6 @@ h1, h2, h3, h4 { letter-spacing: -0.025em; }
 .field.has-error :is(input, select, textarea) { border-color: var(--danger); box-shadow: 0 0 0 4px rgba(198, 40, 40, 0.1); }
 .field > span { font-weight: 600; }
 
-/* ---------- Cartes verre ---------- */
 .card, .panel, .stat, .quick button, .item, .pos-product, .cart, .calc, .pay-summary, .steps .step, .plan, .notes li, .mock, .ticker-item, .table-wrap, .dialog, .calc-out, .meter {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -146,7 +133,6 @@ h1, h2, h3, h4 { letter-spacing: -0.025em; }
 .divider { background: var(--glass-line); }
 .skeleton { border-radius: var(--r-sm); background: linear-gradient(90deg, rgba(15,23,42,.05) 25%, rgba(15,23,42,.11) 50%, rgba(15,23,42,.05) 75%); background-size: 200% 100%; }
 
-/* ---------- Loader / ecran de chargement ---------- */
 .square-loader {
   width: 44px;
   height: 44px;
@@ -159,12 +145,10 @@ h1, h2, h3, h4 { letter-spacing: -0.025em; }
   animation: spin 0.9s linear infinite;
 }
 
-/* ---------- Tableaux ---------- */
-.table-wrap { border: 1px solid var(--glass-border); border-radius: var(--r-md); background: var(--glass-bg); box-shadow: var(--sh-1); }
+.table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--glass-border); border-radius: var(--r-md); background: var(--glass-bg); box-shadow: var(--sh-1); }
 th { background: rgba(15, 23, 42, 0.04); }
 tbody tr:hover { background: rgba(11, 107, 79, 0.06); }
 
-/* ---------- Fenetres (sheets / dialogues) ---------- */
 .overlay { background: rgba(15, 23, 42, 0.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .dialog {
   background: var(--glass-bg-strong);
@@ -190,14 +174,11 @@ tbody tr:hover { background: rgba(11, 107, 79, 0.06); }
   box-shadow: var(--sh-3);
   animation: toastIn 0.5s var(--ease-spring) both;
 }
-.toast::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 0.6rem; border-radius: 50%; background: var(--green);  vertical-align: middle; }
+.toast::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 0.6rem; border-radius: 50%; background: var(--green); vertical-align: middle; }
 .toast.error::before { background: #FF6B6B; }
 .toast.warn::before { background: var(--gold); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(0.94); } to { opacity: 1; transform: none; } }
 
-/* =====================================================================
-   APPLICATION
-   ===================================================================== */
 .topbar {
   top: 0;
   background: rgba(255, 255, 255, 0.66);
@@ -213,7 +194,7 @@ tbody tr:hover { background: rgba(11, 107, 79, 0.06); }
 .plan-pill.trial { background: rgba(244, 180, 0, 0.16); box-shadow: inset 0 0 0 1px rgba(244, 180, 0, 0.4); }
 .plan-pill.expired { background: rgba(198, 40, 40, 0.1); box-shadow: inset 0 0 0 1px rgba(198, 40, 40, 0.25); }
 
-.content { position: relative; }
+.content { position: relative; min-width: 0; padding-bottom: 2.75rem; }
 .view.active { animation: viewIn 0.55s var(--ease-out) both; }
 .view.active > *, .view.active .panel, .view.active .stat, .view.active .quick button { animation: riseIn 0.42s var(--ease-out) both; }
 .view.active > *:nth-child(1) { animation-delay: 0.02s; }
@@ -237,7 +218,6 @@ tbody tr:hover { background: rgba(11, 107, 79, 0.06); }
 
 .view-head h1 { background: linear-gradient(135deg, var(--navy) 30%, var(--green) 130%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 
-/* Navigation mobile : barre flottante en verre */
 .tabbar {
   left: 12px;
   right: 12px;
@@ -247,12 +227,12 @@ tbody tr:hover { background: rgba(11, 107, 79, 0.06); }
   border: 1px solid rgba(255, 255, 255, 0.85);
   border-top: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 28px;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.78);
   -webkit-backdrop-filter: var(--glass-blur-lg);
   backdrop-filter: var(--glass-blur-lg);
   box-shadow: var(--sh-3);
 }
-body.app-body { padding-bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-bottom, 0px)); }
+body.app-body { padding-bottom: calc(var(--tab-h) + 56px + env(safe-area-inset-bottom, 0px)); }
 .tab { margin: 6px 2px; border-radius: 20px; font-weight: 600; transition: color 0.25s, background 0.25s, transform 0.3s var(--ease-spring); }
 .tab svg { stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.1; }
 .tab:active { background: rgba(11, 107, 79, 0.1); transform: scale(0.94); }
@@ -261,9 +241,9 @@ body.app-body { padding-bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-b
 @keyframes tabPop { 0% { transform: scale(0.7); } 100% { transform: scale(1); } }
 .tab-plus { margin: 0; }
 .tab-plus button {
-  top: -24px;
-  width: 64px;
-  height: 64px;
+  top: -22px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   background: var(--grad-gold);
   border: 4px solid rgba(255, 255, 255, 0.9);
@@ -273,9 +253,16 @@ body.app-body { padding-bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-b
 .tab-plus button svg { stroke-linecap: round; }
 .tab-plus button:hover { transform: translateY(-2px) scale(1.04); }
 .tab-plus button:active { transform: scale(0.9); background: var(--grad-gold); }
-.toasts { bottom: calc(var(--tab-h) + 30px + env(safe-area-inset-bottom, 0px)); }
+.toasts { bottom: calc(var(--tab-h) + 46px + env(safe-area-inset-bottom, 0px)); }
 
-/* Navigation bureau : barre laterale en verre fonce */
+@media (max-width: 380px) {
+  .tabbar { left: 8px; right: 8px; border-radius: 22px; }
+  .tab { font-size: 0.62rem; margin: 5px 1px; }
+  .tab svg { width: 21px; height: 21px; }
+  .tab-plus button { width: 54px; height: 54px; top: -18px; }
+  .content { padding: 0.85rem 0.75rem 2.5rem; }
+}
+
 @media (min-width: 900px) {
   body.app-body { padding-bottom: 0; padding-left: 272px; }
   .sidebar {
@@ -308,7 +295,6 @@ body.app-body { padding-bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-b
   .toasts { bottom: 1.5rem; }
 }
 
-/* Statistiques */
 .stat {
   position: relative;
   overflow: hidden;
@@ -324,7 +310,6 @@ body.app-body { padding-bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-b
 .stat.hero { border-color: rgba(255, 255, 255, 0.18); background: var(--grad-green); box-shadow: var(--sh-green); }
 .stat.hero > * { position: relative; z-index: 1; }
 
-/* Actions rapides */
 .quick button {
   position: relative;
   overflow: hidden;
@@ -340,12 +325,113 @@ body.app-body { padding-bottom: calc(var(--tab-h) + 26px + env(safe-area-inset-b
 .quick button svg { width: 40px; height: 40px; padding: 9px; border-radius: 13px; background: rgba(11, 107, 79, 0.1); stroke: var(--green); stroke-linecap: round; stroke-linejoin: round; transition: background 0.3s, stroke 0.3s, transform 0.4s var(--ease-spring); }
 .quick button:hover svg { background: var(--grad-green); stroke: #fff; transform: rotate(-6deg) scale(1.06); }
 
-/* Panneaux et listes */
-.panel { border: 1px solid var(--glass-border); border-radius: var(--r-lg); background: var(--glass-bg); box-shadow: var(--sh-1); overflow: hidden; }
+.panel { width: 100%; min-width: 0; border: 1px solid var(--glass-border); border-radius: var(--r-lg); background: var(--glass-bg); box-shadow: var(--sh-1); overflow: hidden; }
 .panel-head { padding: 1.05rem 1.15rem 0.6rem; }
-.item { background: transparent; border-bottom: 1px solid var(--glass-line); -webkit-backdrop-filter: none; backdrop-filter: none; transition: background 0.25s, padding 0.3s var(--ease-out); }
+.item { min-width: 0; background: transparent; border-bottom: 1px solid var(--glass-line); -webkit-backdrop-filter: none; backdrop-filter: none; transition: background 0.25s, padding 0.3s var(--ease-out); }
 button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
 .avatar { border-radius: 14px; background: linear-gradient(135deg, rgba(11, 107, 79, 0.16), rgba(244, 180, 0, 0.2)); }
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+.settings-list .setting,
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 68px;
+  padding: 0.95rem 1.1rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--glass-line);
+  text-align: left;
+  color: var(--ink);
+  transition: background 0.2s var(--ease-out);
+}
+.settings-list .setting:last-child,
+.setting:last-child {
+  border-bottom: 0;
+}
+.settings-list .setting:hover,
+.settings-list .setting:active {
+  background: rgba(11, 107, 79, 0.06);
+}
+.setting > span:first-child,
+.setting > div:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.18rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+.setting b,
+.setting strong {
+  display: block;
+  font-family: var(--font-head);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--navy);
+  overflow-wrap: break-word;
+}
+.setting small,
+.setting p {
+  display: block;
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+.setting > .btn,
+.setting > button,
+.setting > span:last-child:not(:first-child),
+.setting > svg:last-child {
+  flex: 0 0 auto;
+}
+.setting > .btn {
+  min-height: 42px;
+  padding: 0.55rem 1rem;
+  white-space: nowrap;
+}
+.kv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.85rem 1.1rem;
+  background: transparent;
+  border-bottom: 1px solid var(--glass-line);
+  text-align: left;
+}
+.kv:last-child { border-bottom: 0; }
+.kv span { color: var(--muted); font-size: 0.88rem; }
+.kv b, .kv strong { color: var(--navy); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+@media (max-width: 480px) {
+  .settings-list .setting,
+  .setting {
+    padding: 0.9rem 0.95rem;
+    gap: 0.65rem;
+  }
+  .setting:has(> .btn) {
+    flex-wrap: wrap;
+  }
+  .setting:has(> .btn) > .btn {
+    width: 100%;
+  }
+}
 
 .chips { padding: 0.15rem 0.1rem 0.5rem; }
 .chip { border-radius: var(--r-pill); border: 1px solid var(--glass-border); background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--sh-1); transition: transform 0.25s var(--ease-spring), background 0.25s, color 0.25s; }
@@ -353,7 +439,6 @@ button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
 .chip[aria-pressed='true'] { background: var(--grad-green); color: #fff; border-color: transparent; box-shadow: var(--sh-green); }
 .search input { border-radius: var(--r-md); }
 
-/* Caisse */
 .pos-product {
   border: 1px solid var(--glass-border);
   border-left: 1px solid var(--glass-border);
@@ -402,22 +487,15 @@ button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
 
 .mini { border-radius: var(--r-sm); background: rgba(15, 23, 42, 0.06); transition: background 0.2s, color 0.2s, transform 0.2s var(--ease-spring); }
 .mini:active { transform: scale(0.94); }
-.setting, .kv { background: transparent; }
-.settings-list .setting { transition: background 0.25s; }
-.settings-list .setting:hover { background: rgba(11, 107, 79, 0.06); }
 
 .fx-seg, .fx-rate { border-radius: var(--r-md) !important; border: 1px solid var(--glass-border) !important; background: var(--glass-bg) !important; -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--sh-1); }
 .fx-seg button { border-radius: var(--r-sm) !important; }
 .fx-seg button.on { background: var(--grad-green) !important; box-shadow: var(--sh-green); }
 
-/* Ecran forfaits dans l'application */
 .paywall-overlay { background: radial-gradient(800px 560px at 10% 0%, rgba(11, 107, 79, 0.18), transparent 60%), radial-gradient(700px 520px at 100% 20%, rgba(244, 180, 0, 0.2), transparent 60%), #F3F8F5; }
 .pay-summary { border: 1px solid var(--glass-border); border-radius: var(--r-lg); background: var(--glass-bg); box-shadow: var(--sh-1); }
 .pay-wait .square-loader { margin: 0 auto; }
 
-/* =====================================================================
-   FORFAITS (applications + landing)
-   ===================================================================== */
 .plans {
   display: grid;
   gap: 1.1rem;
@@ -472,9 +550,6 @@ button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
 .country-pick .field span { margin-bottom: 0.25rem; }
 .country-pick select { border-radius: var(--r-sm); }
 
-/* =====================================================================
-   CONNEXION / INSCRIPTION
-   ===================================================================== */
 .btn-google { background: #fff; color: var(--navy); border: 1px solid rgba(15, 23, 42, 0.1); box-shadow: var(--sh-1); }
 .btn-google:hover { background: #fff; filter: none; box-shadow: var(--sh-2); }
 .or::before, .or::after { background: var(--glass-line); }
@@ -486,9 +561,6 @@ button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
 .check input:checked::after { transform: rotate(45deg) scale(1); }
 .check.has-error { outline: 1px solid var(--danger); }
 
-/* =====================================================================
-   LANDING
-   ===================================================================== */
 .nav {
   top: 10px;
   left: 10px;
@@ -576,19 +648,14 @@ button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
   .plans[data-carousel] { padding-top: 1.1rem; padding-bottom: 1.2rem; }
 }
 
-/* Etapes decoratives et surfaces de contenu legal */
 .legal, .prose { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--r-xl); box-shadow: var(--sh-1); }
 
-/* =====================================================================
-   MOTION
-   ===================================================================== */
 .reveal { transform: translateY(18px) scale(0.99); transition: opacity 0.6s var(--ease-out) var(--d, 0s), transform 0.6s var(--ease-out) var(--d, 0s); }
 .reveal.in { transform: none; }
 .reveal-left { transform: translateX(-36px); }
 .reveal-right { transform: translateX(36px); }
 .reveal-zoom { transform: scale(0.92); }
 
-/* Reflet qui suit le doigt ou la souris sur les surfaces en verre */
 .card, .plan, .stat, .quick button, .steps .step, .pos-product { --mx: 50%; --my: 0%; }
 .card, .steps .step { position: relative; }
 .card:hover::after, .plan:hover::after, .stat:hover::after, .steps .step:hover::after { opacity: 1; }
@@ -612,34 +679,24 @@ button.item:hover, button.item:active { background: rgba(11, 107, 79, 0.07); }
   .view.active, .view.active > *, .list .item { animation: none !important; }
 }
 
-/* Appareils sans backdrop-filter : on remplace le verre par un fond plein */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root { --glass-bg: rgba(255, 255, 255, 0.94); --glass-bg-strong: rgba(255, 255, 255, 0.98); }
   .tabbar, .topbar, .nav, .drawer, .dialog { background: #fff; }
 }
 
-/* Marque (aussi utilisee hors landing : connexion, application) */
 .brand { display: inline-flex; align-items: center; gap: 0.7rem; }
 .brand img { width: 40px; height: 40px; flex: none; }
 .brand-name { font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; color: var(--navy); line-height: 1.1; }
 .brand-name b { color: var(--green); font-weight: 700; }
 .chip { position: relative; overflow: hidden; }
 
-/* Plus aucun filet ni barre coloree sur les cartes : l'etat passe par la couleur du contour (app.css) */
 .stat.hero { border-top-color: rgba(255, 255, 255, 0.18); }
 
-
-/* =====================================================================
-   FINITIONS PROFESSIONNELLES
-   Pas de halo, pas d'orbe, pas de fond decoratif : surfaces nettes,
-   verre depoli uniquement sur les barres et les cartes.
-   ===================================================================== */
 html, body { max-width: 100%; overflow-x: clip; }
 img, svg, video, canvas { max-width: 100%; }
 .container, .auth-main, .auth-card, .pane, .card, .panel { min-width: 0; }
 h1, h2, h3, p, li, summary { overflow-wrap: anywhere; }
 
-/* Ecran de chargement */
 .splash { background: #F4F7F5; gap: 1rem; transition: opacity 0.45s var(--ease-out), visibility 0.45s; }
 .splash.done { transform: none; }
 .splash > img { width: 84px; height: 84px; padding: 12px; border-radius: 24px; background: #fff; border: 1px solid var(--glass-line); box-shadow: var(--sh-2); animation: splashIn 0.6s var(--ease-out) both; }
@@ -652,7 +709,6 @@ h1, h2, h3, p, li, summary { overflow-wrap: anywhere; }
 @keyframes splashIn { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes splashBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
 
-/* Connexion / inscription */
 body.app-body.is-auth { background: #F4F7F5; }
 .auth-side { background: var(--green-d); background-image: linear-gradient(160deg, #0B6B4F 0%, #08523D 100%); }
 .auth-side h2 { font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.15; max-width: 16ch; }
@@ -678,26 +734,21 @@ body.app-body.is-auth { background: #F4F7F5; }
   .auth-card { padding: 1.1rem; border-radius: var(--r-lg); }
 }
 
-/* Bouton d'installation de l'application */
 .btn-install { gap: 0.5rem; }
 .btn-install svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .btn-install[hidden] { display: none !important; }
 
-/* Fonds plus sobres sur la page d'accueil */
 .final-cta { background: var(--green-d); background-image: linear-gradient(160deg, #0B6B4F 0%, #08523D 100%); }
 .hero { overflow: clip; }
 .mock { max-width: min(390px, 100%); }
 .ticker { overflow: hidden; }
 
-/* Barre du haut : jamais de retour a la ligne dans les boutons ni dans la marque */
 .nav .brand, .nav .brand-name, .nav .btn, .nav-links a { white-space: nowrap; }
 .nav-actions { flex: none; }
 @media (min-width: 900px) and (max-width: 1099px) { .nav .btn-install { display: none; } .nav-links { gap: 1rem; } }
 .hero-cta .btn { flex: 1 1 200px; }
 
-/* Logo sur le panneau vert de la connexion : pastille blanche pour rester lisible */
 .auth-side .brand img { padding: 5px; background: #fff; border-radius: 12px; width: 44px; height: 44px; }
 .auth-side .brand-name { color: #fff; }
 
-/* Logo lisible sur la barre laterale sombre */
 .sidebar .brand img { padding: 4px; background: #fff; border-radius: 12px; width: 40px; height: 40px; }
