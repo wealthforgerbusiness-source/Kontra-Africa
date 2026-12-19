@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = 'kontra-v9';
+const VERSION = 'kontra-v10';
 const STATIC_CACHE = VERSION + '-static';
 const CDN_CACHE = 'kontra-cdn';
 const NETWORK_TIMEOUT_MS = 3000;
@@ -55,7 +55,18 @@ function isCdn(url) {
   return (
     (url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) ||
     url.hostname === 'fonts.googleapis.com' ||
-    url.hostname === 'fonts.gstatic.com'
+    url.hostname === 'fonts.gstatic.com' ||
+    (url.hostname === 'raw.githubusercontent.com' &&
+      url.pathname.startsWith('/wealthforgerbusiness-source/Kontra-Africa/main/assets/flags/'))
+  );
+}
+
+function isSensitivePath(pathname) {
+  return (
+    pathname.startsWith('/api/') ||
+    pathname.endsWith('/service-worker.js') ||
+    pathname.endsWith('/admin.html') ||
+    pathname.endsWith('/js/admin.js')
   );
 }
 
@@ -104,7 +115,7 @@ async function networkFirst(request) {
   const cached = await cache.match(key);
 
   const network = fetch(request).then((response) => {
-    if (response && response.ok) cache.put(key, response.clone());
+    if (response && response.ok && response.type === 'basic') cache.put(key, response.clone());
     return response;
   });
 
@@ -121,7 +132,6 @@ async function networkFirst(request) {
     }
   }
 
-  /* Hors ligne ou réseau très lent : on sert tout de suite la copie de l'appareil. */
   const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), NETWORK_TIMEOUT_MS));
   const fallback = network.catch(() => cached);
   try {
@@ -137,7 +147,7 @@ async function cacheFirst(request) {
   if (cached) return cached;
   try {
     const response = await fetch(request);
-    if (response && response.ok) cache.put(request, response.clone());
+    if (response && response.ok && response.type === 'basic') cache.put(request, response.clone());
     return response;
   } catch (_e) {
     return new Response('', { status: 504 });
@@ -166,7 +176,7 @@ self.addEventListener('fetch', (event) => {
   if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') return;
 
   if (url.origin === self.location.origin) {
-    if (url.pathname.endsWith('/service-worker.js')) return;
+    if (isSensitivePath(url.pathname)) return;
     if (/\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(url.pathname)) {
       event.respondWith(cacheFirst(request));
       return;
