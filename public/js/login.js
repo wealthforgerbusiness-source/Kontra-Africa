@@ -58,6 +58,7 @@ let routeId = 0;
 let verifyTimer = 0;
 let resendTimer = 0;
 let resendUntil = 0;
+let justSignedUp = false;
 
 function setHidden(node, hidden) {
   if (node) node.classList.toggle('hide', Boolean(hidden));
@@ -207,8 +208,24 @@ async function routeUser(user) {
   if (takePending() && user.email) saveAcceptance(user.email);
   setSplash(true, '');
 
-  // La vérification par email est désactivée : plus d'écran « Confirmez votre email ».
+  // Comptes email + mot de passe : le lien de vérification doit être validé avant l'accès.
   // Les comptes Google sont déjà vérifiés par Google.
+  const usesPassword = user.providerData.some((p) => p.providerId === 'password');
+  if (usesPassword && !user.emailVerified) {
+    setSplash(false);
+    showAuthScreen('verify');
+    startVerifyPolling();
+    const resend = $('#btn-resend');
+    if (justSignedUp) {
+      justSignedUp = false;
+      startCooldown(resend, 60);
+    } else {
+      resend.disabled = false;
+      resend.textContent = 'Renvoyer l’email';
+    }
+    return;
+  }
+
   if (user.emailVerified) {
     try {
       const result = await user.getIdTokenResult();
@@ -359,7 +376,15 @@ function wireAuth() {
     else clearPending();
     setLoading(submit, true);
     try {
-      if (signup) await signUpEmail(name, email, password);
+      if (signup) {
+        justSignedUp = true;
+        await signUpEmail(name, email, password);
+        try {
+          await resendVerification();
+        } catch (_e) {
+          justSignedUp = false;
+        }
+      }
       else await signInEmail(email, password);
     } catch (err) {
       clearPending();
