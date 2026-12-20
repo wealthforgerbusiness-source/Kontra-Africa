@@ -41,7 +41,7 @@ const zeroStats = () => ({ revenue: 0, profit: 0, salesCount: 0, expenses: 0, in
 const blank = () => ({
   uid: null,
   limits: null,
-  canWrite: true,
+  canWrite: false,
   profile: null,
   products: [],
   productsLoaded: false,
@@ -88,11 +88,6 @@ function bind() {
 function isOffline() {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
-
-/* ---------- Mode hors ligne ----------
-   Firestore garde une copie locale et une file d'attente d'écritures.
-   Hors ligne (ou réseau très lent), l'écriture est enregistrée sur l'appareil
-   tout de suite et envoyée au serveur dès que la connexion revient. */
 
 const READ_TIMEOUT_MS = 7000;
 const WRITE_WAIT_MS = 5000;
@@ -155,7 +150,6 @@ function watchQueued(promise) {
   );
 }
 
-/* Renvoie true si le serveur a confirmé, false si l'écriture attend la connexion. */
 async function queued(promise) {
   if (isOffline()) {
     watchQueued(promise);
@@ -216,7 +210,8 @@ export function dayId(date) {
 }
 
 export function monthId(date) {
-  return (date || new Date()).toISOString().slice(0, 7);
+  const d = date || new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1);
 }
 
 export function round2(n) {
@@ -424,13 +419,11 @@ export async function saveProfile(changes) {
     if (v === undefined || v === null || v === '') return;
     out[k] = num(v, k, 0, k === 'rate' ? 1000000 : MAX_MONEY);
   });
-  await setDoc(userRef(), out);
-  state.profile = out;
+  await setDoc(userRef(), out, { merge: true });
+  state.profile = Object.assign({}, state.profile || {}, out);
   emit();
-  return out;
+  return state.profile;
 }
-
-/* ---------- Clôture de journée ---------- */
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_RE = /^\d{4}-\d{2}$/;
@@ -478,8 +471,6 @@ async function loadByDay(name, day, mapper) {
   return { rows, truncated };
 }
 
-/* La lecture des clôtures ne doit jamais empêcher d'afficher le bilan du jour
-   (par exemple si les règles Firestore ne sont pas encore à jour). */
 async function readClosingSafe(day) {
   try {
     const snap = await getDoc(itemRef('closings', day));
@@ -489,7 +480,6 @@ async function readClosingSafe(day) {
   }
 }
 
-/* Toutes les données utiles au bilan d'un jour (format AAAA-MM-JJ). */
 export async function loadDayReport(day) {
   bind();
   if (!DAY_RE.test(String(day))) throw new StoreError('invalid_day');
@@ -510,7 +500,6 @@ export async function loadDayReport(day) {
   };
 }
 
-/* Bilan jour par jour d'un mois (format AAAA-MM), à partir des statistiques journalières. */
 export async function loadMonthReport(month) {
   bind();
   if (!MONTH_RE.test(String(month))) throw new StoreError('invalid_day');
@@ -528,7 +517,6 @@ export async function loadMonthReport(month) {
   return { month, days, closings };
 }
 
-/* Enregistre (ou met à jour) la clôture d'un jour. */
 export async function saveClosing(day, input) {
   guard();
   if (!DAY_RE.test(String(day))) throw new StoreError('invalid_day');
@@ -865,8 +853,6 @@ export async function createSale(input) {
   return local;
 }
 
-/* Retire une vente du jour : la vente reste dans l'historique avec le statut « annulée »,
-   le stock est remis, la dette du client est réduite et les chiffres du jour et du mois sont corrigés. */
 export async function removeSale(saleId) {
   guard();
   await Promise.all([loadProducts(), loadStats()]);
@@ -1019,13 +1005,21 @@ export async function removeTransaction(txId) {
   const tx = state.txs.find((t) => t.id === txId);
   if (!tx) throw new StoreError('invalid_transaction');
   const field = tx.type === 'in' ? 'income' : 'expenses';
+  const txMonth = tx.day ? tx.day.slice(0, 7) : monthId(new Date(tx.createdAtMs));
   const batch = writeBatch(db);
   batch.delete(itemRef('transactions', tx.id));
   batch.set(itemRef('stats', tx.day), { [field]: increment(-tx.amount) }, { merge: true });
-  batch.set(itemRef('stats', monthId(new Date(tx.createdAtMs))), { [field]: increment(-tx.amount) }, { merge: true });
+  batch.set(itemRef('stats', txMonth), { [field]: increment(-tx.amount) }, { merge: true });
   await queued(batch.commit());
   state.txs = state.txs.filter((t) => t.id !== tx.id);
-  if (state.stats) applyStats({ [field]: -tx.amount });
+  if (state.stats) {
+    if (tx.day === state.stats.dayId) {
+      state.stats.day[field] = round2((state.stats.day[field] || 0) - tx.amount);
+    }
+    if (txMonth === state.stats.monthId) {
+      state.stats.month[field] = round2((state.stats.month[field] || 0) - tx.amount);
+    }
+  }
   emit();
 }
 
@@ -1079,8 +1073,8 @@ const MESSAGES = {
   invalid_day: 'Date invalide.',
   closing_denied: 'La clôture n’est pas encore disponible sur votre compte. Réessayez dans un moment.',
   invalid_counted: 'Le montant compté en caisse est invalide.',
-  rate: 'Taux invalide.',
-  savingsGoal: 'Objectif invalide.'
+  invalid_rate: 'Taux invalide.',
+  invalid_savingsGoal: 'Objectif invalide.'
 };
 
 export function storeError(err) {
