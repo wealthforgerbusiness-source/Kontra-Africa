@@ -16,9 +16,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/app.css">
-  <link rel="stylesheet" href="css/glass.css">
+  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/app.css?v=10">
+  <link rel="stylesheet" href="css/glass.css?v=10">
   <style>
     html, body { max-width: 100%; overflow-x: hidden; }
     .shell, .content, .view, .panel { min-width: 0; max-width: 100%; }
@@ -76,7 +76,7 @@
       </a>
       <h2 style="margin-top:2rem;font-size:2rem">Administration</h2>
       <ul>
-        <li>Utilisateurs, essais gratuits, abonnés et comptes expirés</li>
+        <li>Utilisateurs, abonnés actifs et comptes expirés</li>
         <li>Revenus, frais SasPay et gain net par pays</li>
         <li>Suppression d’un compte et suivi des paiements à vérifier</li>
       </ul>
@@ -196,7 +196,6 @@
         </div>
         <div class="chips" id="us-chips" role="group" aria-label="Filtres">
           <button class="chip" type="button" data-status="" aria-pressed="true">Tous</button>
-          <button class="chip" type="button" data-status="trial" aria-pressed="false">En essai</button>
           <button class="chip" type="button" data-status="active" aria-pressed="false">Payants</button>
           <button class="chip" type="button" data-status="expired" aria-pressed="false">Expirés</button>
         </div>
