@@ -17,7 +17,7 @@ import {
 } from './ui.js';
 
 const DAY_MS = 86400000;
-const PLAN_IDS = ['starter', 'business', 'pro'];
+const PLAN_IDS = ['starter', 'standard', 'business', 'pro'];
 const PAYMENT_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const VIEWS = ['home', 'stock', 'sale', 'debts', 'more', 'history', 'finance', 'closing', 'account'];
 const TITLES = {
@@ -180,8 +180,6 @@ function fail(err) {
   const loader = $('.square-loader', splash);
   if (loader) loader.classList.add('hide');
 
-  const code = err && err.code ? String(err.code) : err && err.message ? String(err.message) : '';
-  const status = err && err.status ? ' · HTTP ' + err.status : '';
   let box = $('#splash-error');
   if (!box) {
     box = h('div', { id: 'splash-error', class: 'stack', style: '--gap:.75rem;text-align:center;padding:0 1.25rem;max-width:380px' });
@@ -191,7 +189,6 @@ function fail(err) {
   box.append(
     h('h2', { text: 'Connexion impossible' }),
     h('p', { class: 'muted', text: errorMessage(err) }),
-    code ? h('p', { class: 'muted', style: 'font-size:.78rem;word-break:break-all', text: 'Code technique : ' + code + status }) : null,
     h('button', { type: 'button', class: 'btn btn-block', text: 'Réessayer', onclick: () => window.location.reload() }),
     h('button', { type: 'button', class: 'link-btn', text: 'Se déconnecter', onclick: hardLogout })
   );
@@ -200,14 +197,15 @@ function fail(err) {
 function readCached(uid) {
   try {
     const data = JSON.parse(lsGet('kontra_acct_' + uid) || 'null');
-    return data && data.subscription && typeof data.subscription === 'object' ? data : null;
+    if (!data || !data.subscription || typeof data.subscription !== 'object') return null;
+    return { isAdmin: false, subscription: data.subscription };
   } catch (_e) {
     return null;
   }
 }
 
 function writeCached(uid, data) {
-  lsSet('kontra_acct_' + uid, JSON.stringify({ isAdmin: data.isAdmin === true, subscription: data.subscription }));
+  lsSet('kontra_acct_' + uid, JSON.stringify({ subscription: data.subscription }));
 }
 
 function withTimeout(promise, wait) {
@@ -350,7 +348,7 @@ async function afterBoot() {
 
 function applySubscription(sub) {
   const now = Date.now();
-  const active = Boolean(sub) && (sub.status === 'trial' || sub.status === 'active') && Number(sub.expiresAtMs) > now;
+  const active = Boolean(sub) && sub.status === 'active' && Number(sub.expiresAtMs) > now;
   store.configure({ limits: sub ? sub.limits : null, canWrite: active });
   renderPill();
   renderNotices();
@@ -361,16 +359,12 @@ function renderPill() {
   const sub = session && session.sub;
   if (!pill || !sub) return;
   const now = Date.now();
-  const left = Math.max(0, Math.ceil((Number(sub.expiresAtMs) - now) / DAY_MS));
-  const lapsed = sub.status === 'expired' || Number(sub.expiresAtMs) <= now;
+  const lapsed = sub.status !== 'active' || Number(sub.expiresAtMs) <= now;
   let label = sub.planName || 'Offre';
   let cls = 'plan-pill';
   if (lapsed) {
     label = 'Expiré';
     cls += ' expired';
-  } else if (sub.status === 'trial') {
-    label = 'Essai · ' + left + ' j';
-    cls += ' trial';
   }
   pill.className = cls;
   pill.textContent = label;
@@ -395,7 +389,7 @@ function renderNotices() {
   const now = Date.now();
   const expiresAt = Number(sub.expiresAtMs);
   const left = Math.max(0, Math.ceil((expiresAt - now) / DAY_MS));
-  const lapsed = sub.status === 'expired' || expiresAt <= now;
+  const lapsed = sub.status !== 'active' || expiresAt <= now;
 
   if (lapsed) {
     const parts = [h('b', { text: 'Accès suspendu. ' }), 'Vous pouvez consulter vos données, mais plus en ajouter.'];
@@ -410,19 +404,6 @@ function renderNotices() {
       );
     }
     box.append(notice('banner-danger', parts, 'Choisir une offre', () => openPaywall()));
-    return;
-  }
-
-  if (sub.status === 'trial') {
-    const cls = left <= 3 ? '' : 'banner-ok';
-    box.append(
-      notice(
-        cls,
-        [h('b', { text: 'Essai gratuit : ' }), plural(left, 'jour') + ' restant' + (left > 1 ? 's' : '') + '.'],
-        'Choisir une offre',
-        () => openPaywall()
-      )
-    );
     return;
   }
 
@@ -615,7 +596,6 @@ const ctx = {
   canWrite: () => store.canWrite()
 };
 
-/* ========= Installation de l'application ========= */
 function isStandalone() {
   return (
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
@@ -666,7 +646,6 @@ function showInstallHelp() {
   ]);
 }
 
-/* ========= Calculatrice d'encaissement (ex pos-calc.js) ========= */
 function initPosCalc() {
   const byId = (id) => document.getElementById(id);
   const cart = byId('cart');
@@ -861,7 +840,7 @@ function wireApp() {
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     installEvent = event;
-    lsDel(K_INSTALLED); // le navigateur propose l'installation : l'app n'est donc pas installée
+    lsDel(K_INSTALLED);
     renderInstall();
   });
   window.addEventListener('appinstalled', () => {
