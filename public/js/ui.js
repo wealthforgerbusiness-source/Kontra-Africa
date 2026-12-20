@@ -2,6 +2,23 @@ const doc = document;
 
 doc.documentElement.classList.add('js');
 
+const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'poster']);
+const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
+
+function isSafeUrl(value) {
+  const clean = String(value).replace(/[\u0000-\u001f\u007f\s]+/g, '');
+  if (!clean) return true;
+  if (clean.startsWith('#') || clean.startsWith('?') || clean.startsWith('/')) {
+    return !clean.startsWith('//');
+  }
+  try {
+    const parsed = new URL(clean, window.location.origin);
+    return SAFE_PROTOCOLS.has(parsed.protocol);
+  } catch (_err) {
+    return false;
+  }
+}
+
 export const $ = (selector, root) => (root || doc).querySelector(selector);
 export const $$ = (selector, root) => Array.from((root || doc).querySelectorAll(selector));
 
@@ -11,12 +28,16 @@ export function h(tag, props, ...kids) {
   Object.keys(p).forEach((key) => {
     const value = p[key];
     if (value === undefined || value === null || value === false) return;
+    const lower = key.toLowerCase();
     if (key === 'class') node.className = value;
     else if (key === 'text') node.textContent = String(value);
-    else if (key.startsWith('on') && typeof value === 'function') {
-      node.addEventListener(key.slice(2).toLowerCase(), value);
-    } else if ((key === 'href' || key === 'src') && /^\s*(javascript|data):/i.test(String(value))) {
+    else if (lower === 'srcdoc') return;
+    else if (lower.startsWith('on')) {
+      if (typeof value === 'function') node.addEventListener(lower.slice(2), value);
       return;
+    } else if (URL_ATTRS.has(lower)) {
+      if (!isSafeUrl(value)) return;
+      node.setAttribute(key, String(value));
     } else node.setAttribute(key, value === true ? '' : String(value));
   });
   kids.flat().forEach((kid) => {
@@ -294,8 +315,6 @@ function trapFocus(event) {
 const CURRENCY_LABEL = { XOF: 'FCFA', XAF: 'FCFA', CDF: 'FC', USD: '$' };
 const NO_DECIMALS = ['XOF', 'XAF', 'CDF'];
 
-/* Symbole choisi par le commerçant (ex. « FC », « FCFA », « CFA », « F »).
-   Vide = symbole par défaut de la monnaie. */
 let customSymbol = '';
 
 export function setCustomSymbol(value) {
@@ -317,12 +336,10 @@ function formatMoney(amount, currency, useCustom) {
   return text + (cur ? ' ' + label : '');
 }
 
-/* Montants de la boutique : utilisent le symbole personnalisé s'il existe. */
 export function money(amount, currency) {
   return formatMoney(amount, currency, true);
 }
 
-/* Montants fixes (prix des abonnements) : toujours le symbole officiel. */
 export function moneyPlain(amount, currency) {
   return formatMoney(amount, currency, false);
 }
