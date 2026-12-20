@@ -49,7 +49,8 @@ try {
   firestore = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
   });
-} catch (_err) {
+} catch (err) {
+  console.warn('Firestore persistence unavailable:', err && err.code ? err.code : 'error');
   firestore = initializeFirestore(app, {});
 }
 export const db = firestore;
@@ -87,8 +88,8 @@ export async function api(path, opts) {
   if (!BACKEND_READY) throw new ApiError('backend_not_configured', 0);
 
   const headers = { Accept: 'application/json' };
+  const user = o.auth !== false ? auth.currentUser : null;
   if (o.auth !== false) {
-    const user = auth.currentUser;
     if (!user) throw new ApiError('unauthorized', 401);
     headers.Authorization = 'Bearer ' + (await user.getIdToken());
   }
@@ -99,11 +100,17 @@ export async function api(path, opts) {
     init.body = JSON.stringify(o.body);
   }
 
+  let refreshed = false;
   const attempts = o.retry ? 2 : 1;
   for (let i = 1; i <= attempts; i += 1) {
     try {
       return await request(path, init);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401 && user && !refreshed) {
+        refreshed = true;
+        headers.Authorization = 'Bearer ' + (await user.getIdToken(true));
+        return await request(path, init);
+      }
       const transient = err instanceof ApiError && (err.code === 'timeout' || err.code === 'network' || err.status >= 502);
       if (i === attempts || !transient) throw err;
       await wait(2500);
@@ -114,7 +121,11 @@ export async function api(path, opts) {
 
 export function wakeBackend() {
   if (!BACKEND_READY) return;
-  fetch(API_URL + '/health', { cache: 'no-store', mode: 'cors' }).catch(() => {});
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  fetch(API_URL + '/health', { cache: 'no-store', mode: 'cors', signal: controller.signal })
+    .catch(() => {})
+    .finally(() => clearTimeout(timer));
 }
 
 export function onUser(callback) {
@@ -133,7 +144,7 @@ export async function getClaims(force) {
 }
 
 export async function isAdminSession() {
-  const claims = await getClaims(false);
+  const claims = await getClaims(true);
   return claims.admin === true;
 }
 
@@ -145,7 +156,6 @@ export async function signUpEmail(name, email, password) {
   if (String(password || '').length < 8) throw Object.assign(new Error('weak'), { code: 'auth/weak-password' });
   const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
   if (cleanName) await updateProfile(cred.user, { displayName: cleanName });
-  // Plus d'email de vérification à l'inscription.
   return cred.user;
 }
 
@@ -174,7 +184,8 @@ export async function finishRedirect() {
   try {
     const result = await getRedirectResult(auth);
     return result ? result.user : null;
-  } catch (_err) {
+  } catch (err) {
+    console.warn('Redirect sign-in failed:', err && err.code ? err.code : 'error');
     return null;
   }
 }
@@ -223,7 +234,7 @@ export const payments = Object.freeze({
 });
 
 export async function refreshAfterPayment(paymentId, tries) {
-  const max = Math.max(tries || 0, 30);
+  const max = Number(tries) > 0 ? Number(tries) : 30;
   let delay = 4000;
   for (let i = 0; i < max; i += 1) {
     try {
@@ -257,7 +268,6 @@ const MESSAGES = {
   'auth/unauthorized-domain': 'Ce site n\'est pas autorisé dans Firebase.',
   'auth/user-disabled': 'Ce compte est désactivé.',
   'auth/requires-recent-login': 'Reconnectez-vous pour continuer.',
-  email_not_verified: 'Confirmez d\'abord votre email.',
   email_required: 'Un email est nécessaire sur ce compte.',
   slow_down: 'Patientez quelques secondes avant de réessayer.',
   too_many_requests: 'Trop de demandes. Patientez un instant.',
