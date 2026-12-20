@@ -35,6 +35,11 @@ function authorized(req) {
   return crypto.timingSafeEqual(sha(match[1]), sha(secret));
 }
 
+function graceDays() {
+  const days = Number(plans.BILLING && plans.BILLING.expiredGraceDays);
+  return Number.isFinite(days) && days > 0 ? days : 30;
+}
+
 async function mapLimit(items, limit, fn) {
   const results = new Array(items.length);
   let next = 0;
@@ -44,7 +49,7 @@ async function mapLimit(items, limit, fn) {
       try {
         results[index] = await fn(items[index]);
       } catch (err) {
-        console.error('Tâche cron en échec:', err && err.message ? err.message : err);
+        console.error('Tache cron en echec:', err && err.message ? err.message : err);
         results[index] = FAILED;
       }
     }
@@ -57,8 +62,9 @@ async function mapLimit(items, limit, fn) {
 async function findAdminUid() {
   try {
     const user = await admin.auth().getUserByEmail(ADMIN_EMAIL);
-    return user.uid;
-  } catch (_err) {
+    return user && user.uid ? user.uid : null;
+  } catch (err) {
+    console.error('Admin lookup failed:', err && err.code ? err.code : 'error');
     return null;
   }
 }
@@ -82,14 +88,11 @@ async function expireOne(ref, now) {
     const snap = await t.get(ref);
     if (!snap.exists) return false;
     const sub = snap.data();
-    if (sub.status !== 'trial' && sub.status !== 'active') return false;
+    if (sub.status !== 'active') return false;
     const expiresAtMs = Number(sub.expiresAtMs);
     if (!Number.isFinite(expiresAtMs) || expiresAtMs > now) return false;
 
-    const graceDays = sub.lastPaymentId
-      ? plans.BILLING.expiredGraceDays
-      : plans.BILLING.trialGraceDays;
-    const deleteAtMs = Math.max(expiresAtMs + graceDays * DAY_MS, now + MIN_WARNING_MS);
+    const deleteAtMs = Math.max(expiresAtMs + graceDays() * DAY_MS, now + MIN_WARNING_MS);
 
     t.update(ref, {
       status: 'expired',
@@ -109,7 +112,7 @@ async function expireDue(now, adminUid, deadline) {
   while (Date.now() < deadline) {
     let query = db
       .collection('subscriptions')
-      .where('status', 'in', ['trial', 'active'])
+      .where('status', '==', 'active')
       .where('expiresAtMs', '<=', now)
       .orderBy('expiresAtMs')
       .limit(PAGE_SIZE);
@@ -135,14 +138,18 @@ async function purgeUser(doc, now) {
   if (!fresh.exists) return null;
 
   const sub = fresh.data();
+  const deleteAtMs = Number(sub.deleteAtMs);
+  const expiresAtMs = Number(sub.expiresAtMs);
   if (
     sub.status !== 'expired' ||
-    !(Number(sub.deleteAtMs) <= now) ||
-    !(Number(sub.expiresAtMs) <= now)
+    !Number.isFinite(deleteAtMs) ||
+    deleteAtMs > now ||
+    (Number.isFinite(expiresAtMs) && expiresAtMs > now)
   ) {
     return null;
   }
-  const kind = sub.lastPaymentId ? 'paid' : 'trial';
+
+  const kind = sub.lastPaymentId ? 'paid' : 'unpaid';
 
   await db.recursiveDelete(db.collection('users').doc(uid));
   try {
@@ -157,7 +164,7 @@ async function purgeUser(doc, now) {
 
 async function deleteDue(now, adminUid, deadline) {
   let paid = 0;
-  let trial = 0;
+  let unpaid = 0;
   let failed = 0;
   let last = null;
 
@@ -176,12 +183,12 @@ async function deleteDue(now, adminUid, deadline) {
     const docs = snap.docs.filter((d) => d.id !== adminUid);
     const results = await mapLimit(docs, PURGE_CONCURRENCY, (doc) => purgeUser(doc, now));
     paid += results.filter((r) => r === 'paid').length;
-    trial += results.filter((r) => r === 'trial').length;
+    unpaid += results.filter((r) => r === 'unpaid').length;
     failed += results.filter((r) => r === FAILED).length;
 
     if (snap.size < PURGE_PAGE_SIZE) break;
   }
-  return { deleted: paid + trial, paid, trial, failed };
+  return { deleted: paid + unpaid, paid, unpaid, failed };
 }
 
 async function recordDeletions(now, purge) {
@@ -195,8 +202,9 @@ async function recordDeletions(now, purge) {
         {
           counters: {
             deleted: FieldValue.increment(purge.deleted),
-            deletedTrial: FieldValue.increment(purge.trial),
-            deletedPaid: FieldValue.increment(purge.paid)
+            deletedTrial: FieldValue.increment(0),
+            deletedPaid: FieldValue.increment(purge.paid),
+            deletedUnpaid: FieldValue.increment(purge.unpaid)
           },
           updatedAtMs: now
         },
@@ -217,16 +225,15 @@ async function recordDeletions(now, purge) {
 
 async function refreshCounts(adminUid, now) {
   const col = db.collection('subscriptions');
-  const [total, trial, active, expired] = await Promise.all([
+  const [total, active, expired] = await Promise.all([
     col.count().get(),
-    col.where('status', '==', 'trial').count().get(),
     col.where('status', '==', 'active').count().get(),
     col.where('status', '==', 'expired').count().get()
   ]);
 
   const counters = {
     total: total.data().count,
-    trial: trial.data().count,
+    trial: 0,
     active: active.data().count,
     expired: expired.data().count
   };
@@ -234,10 +241,10 @@ async function refreshCounts(adminUid, now) {
   if (adminUid) {
     const snap = await col.doc(adminUid).get();
     if (snap.exists) {
-      counters.total -= 1;
+      counters.total = Math.max(0, counters.total - 1);
       const status = snap.data().status;
-      if (status === 'trial' || status === 'active' || status === 'expired') {
-        counters[status] -= 1;
+      if (status === 'active' || status === 'expired') {
+        counters[status] = Math.max(0, counters[status] - 1);
       }
     }
   }
@@ -261,6 +268,7 @@ router.post(
     try {
       const deadline = started + TIME_BUDGET_MS;
       const adminUid = await findAdminUid();
+      if (!adminUid) return res.status(503).json({ error: 'admin_lookup_failed' });
 
       const expire = await expireDue(started, adminUid, deadline);
       const purge = await deleteDue(started, adminUid, deadline);
@@ -271,7 +279,8 @@ router.post(
         ok: true,
         expired: expire.expired,
         deleted: purge.deleted,
-        deletedTrial: purge.trial,
+        deletedTrial: 0,
+        deletedUnpaid: purge.unpaid,
         deletedPaid: purge.paid,
         failed: expire.failed + purge.failed,
         partial: Date.now() >= deadline,
