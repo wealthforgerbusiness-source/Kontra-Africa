@@ -133,6 +133,7 @@ mount('/api/auth', './routes/auth', authLimiter);
 mount('/api/payments', './routes/payments', paymentLimiter);
 mount('/api/webhooks/saspay', './routes/webhook', webhookLimiter);
 mount('/api/cron', './routes/cron', cronLimiter);
+mount('/api/team', './routes/team', authLimiter);
 mount('/api/admin', './routes/admin', adminLimiter);
 
 app.use((_req, res) => {
