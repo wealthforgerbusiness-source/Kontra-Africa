@@ -14,7 +14,8 @@ import {
   startAfter,
   writeBatch,
   serverTimestamp,
-  increment
+  increment,
+  onSnapshot
 } from './firebase.js';
 import { deleteField, documentId, getDocFromCache, getDocsFromCache } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { setCustomSymbol, toast } from './ui.js';
@@ -57,6 +58,8 @@ const blank = () => ({
 });
 
 let state = blank();
+let shopId = null;
+let unwatch = [];
 const listeners = new Set();
 
 function emit() {
@@ -78,11 +81,12 @@ export function subscribe(fn) {
 function bind() {
   const user = auth.currentUser;
   if (!user) throw new StoreError('unauthorized');
-  if (state.uid !== user.uid) {
+  const id = shopId || user.uid;
+  if (state.uid !== id) {
     state = blank();
-    state.uid = user.uid;
+    state.uid = id;
   }
-  return user.uid;
+  return id;
 }
 
 function isOffline() {
@@ -197,7 +201,53 @@ export function configure(options) {
   emit();
 }
 
+export function setShop(id) {
+  const user = auth.currentUser;
+  const next = id && user && id !== user.uid ? id : null;
+  if (next === shopId) return;
+  stopWatch();
+  shopId = next;
+  state = blank();
+}
+
+export const isSeller = () => Boolean(shopId);
+
+function ownerOnly() {
+  if (shopId) throw new StoreError('owner_only');
+}
+
+export function stopWatch() {
+  unwatch.forEach((stop) => stop());
+  unwatch = [];
+}
+
+/* Suivi en direct : les ventes des vendeurs arrivent sans actualiser. */
+export function watchShop(onChange) {
+  if (unwatch.length) return;
+  bind();
+  const listen = (ref) => {
+    let first = true;
+    unwatch.push(
+      onSnapshot(ref, (snap) => {
+        if (first) {
+          first = false;
+          return;
+        }
+        if (snap.metadata.hasPendingWrites) return;
+        state.stats = null;
+        state.salesLoaded = false;
+        state.productsLoaded = false;
+        state.customersLoaded = false;
+        onChange();
+      }, () => {})
+    );
+  };
+  listen(itemRef('stats', dayId()));
+}
+
 export function reset() {
+  stopWatch();
+  shopId = null;
   state = blank();
   emit();
 }
@@ -276,6 +326,7 @@ function mapSale(id, d) {
     customerPhone: String(d.customerPhone || ''),
     note: String(d.note || ''),
     invoiceNo: String(d.invoiceNo || ''),
+    sellerName: String(d.sellerName || ''),
     day: String(d.day || ''),
     month: String(d.month || ''),
     createdAtMs: ms(d.createdAt) || Date.now()
@@ -407,6 +458,7 @@ export async function loadProfile(force) {
 
 export async function saveProfile(changes) {
   guardLite();
+  ownerOnly();
   if (!state.profile) await loadProfile();
   const merged = Object.assign({}, state.profile || {}, changes || {});
   const out = {};
@@ -419,8 +471,10 @@ export async function saveProfile(changes) {
     if (v === undefined || v === null || v === '') return;
     out[k] = num(v, k, 0, k === 'rate' ? 1000000 : MAX_MONEY);
   });
-  await setDoc(userRef(), out, { merge: true });
+  const clearSymbol = Boolean(state.profile && state.profile.symbol) && !out.symbol;
+  await setDoc(userRef(), clearSymbol ? Object.assign({}, out, { symbol: deleteField() }) : out, { merge: true });
   state.profile = Object.assign({}, state.profile || {}, out);
+  if (clearSymbol) delete state.profile.symbol;
   emit();
   return state.profile;
 }
@@ -519,6 +573,7 @@ export async function loadMonthReport(month) {
 
 export async function saveClosing(day, input) {
   guard();
+  ownerOnly();
   if (!DAY_RE.test(String(day))) throw new StoreError('invalid_day');
   const i = input || {};
   const data = {
@@ -602,6 +657,7 @@ function sortByName(list) {
 
 export async function addProduct(input) {
   guard();
+  ownerOnly();
   await loadProducts();
   if (reached('products', state.products.length)) throw new StoreError('limit_products');
   const d = readProduct(input);
@@ -633,6 +689,7 @@ export async function addProduct(input) {
 
 export async function updateProduct(productId, input) {
   guard();
+  ownerOnly();
   await loadProducts();
   const p = findProduct(productId);
   if (!p) throw new StoreError('invalid_product');
@@ -655,6 +712,7 @@ export async function updateProduct(productId, input) {
 
 export async function restock(productId, amount) {
   guard();
+  ownerOnly();
   await loadProducts();
   const p = findProduct(productId);
   if (!p) throw new StoreError('invalid_product');
@@ -674,6 +732,7 @@ export async function restock(productId, amount) {
 
 export async function removeProduct(productId) {
   guard();
+  ownerOnly();
   await loadProducts();
   const p = findProduct(productId);
   if (!p) throw new StoreError('invalid_product');
@@ -730,6 +789,7 @@ export async function updateCustomer(customerId, input) {
 
 export async function removeCustomer(customerId) {
   guard();
+  ownerOnly();
   await loadCustomers();
   const c = findCustomer(customerId);
   if (!c) throw new StoreError('invalid_customer');
@@ -806,6 +866,10 @@ export async function createSale(input) {
   }
   const note = text(input.note, 300);
   if (note) sale.note = note;
+  if (shopId) {
+    sale.sellerId = auth.currentUser.uid;
+    sale.sellerName = text(auth.currentUser.displayName || auth.currentUser.email, 60);
+  }
 
   const batch = writeBatch(db);
   batch.set(saleRef, sale);
@@ -855,6 +919,7 @@ export async function createSale(input) {
 
 export async function removeSale(saleId) {
   guard();
+  ownerOnly();
   await Promise.all([loadProducts(), loadStats()]);
 
   const sale = state.sales.find((s) => s.id === saleId);
@@ -1001,6 +1066,7 @@ export async function addTransaction(input) {
 
 export async function removeTransaction(txId) {
   guard();
+  ownerOnly();
   await loadTransactions();
   const tx = state.txs.find((t) => t.id === txId);
   if (!tx) throw new StoreError('invalid_transaction');
@@ -1049,6 +1115,7 @@ const MESSAGES = {
   limit_sales: 'Limite de ventes du mois atteinte pour votre offre.',
   limit_reminders: 'Limite de relances du mois atteinte pour votre offre.',
   subscription_expired: 'Votre abonnement est terminé. Choisissez une offre pour continuer.',
+  owner_only: 'Action réservée au patron de la boutique.',
   offline: 'Connexion internet nécessaire pour enregistrer.',
   unauthorized: 'Session expirée. Reconnectez-vous.',
   invalid_name: 'Le nom est obligatoire.',
