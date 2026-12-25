@@ -4,6 +4,7 @@ const express = require('express');
 const admin = require('firebase-admin');
 const plans = require('../config/plans');
 const purgeAccount = require('../lib/purge');
+const { ADMIN_EMAILS, codeOf, isAdminEmail, isAdminUser } = require('../lib/admins');
 
 const db = admin.firestore();
 const FieldValue = admin.firestore.FieldValue;
@@ -22,10 +23,6 @@ const PAY_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const MONTH_ID_RE = /^\d{4}-\d{2}$/;
 const STATUSES = ['trial', 'active', 'expired'];
 const CURRENCIES = Object.freeze(['USD', 'XOF', 'XAF', 'CDF']);
-const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || 'optisitedigital@gmail.com')
-  .trim()
-  .toLowerCase();
-
 let statsCache = { at: 0, body: null };
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -35,8 +32,7 @@ async function requireAdmin(req, res, next) {
   if (!match) return res.status(401).json({ error: 'unauthorized' });
   try {
     const decoded = await admin.auth().verifyIdToken(match[1], true);
-    const email = String(decoded.email || '').trim().toLowerCase();
-    if (decoded.admin !== true || decoded.email_verified !== true || email !== ADMIN_EMAIL) {
+    if (decoded.admin !== true || !isAdminUser(decoded)) {
       return res.status(403).json({ error: 'forbidden' });
     }
     req.user = decoded;
@@ -293,7 +289,7 @@ function userView(sub, authUser, now) {
     daysLeft: expiresAtMs > now ? Math.ceil((expiresAtMs - now) / DAY_MS) : 0,
     deleteAtMs,
     daysUntilDelete: deleteAtMs ? Math.max(0, Math.ceil((deleteAtMs - now) / DAY_MS)) : null,
-    isAdmin: authUser && authUser.email ? authUser.email.toLowerCase() === ADMIN_EMAIL : false
+    isAdmin: authUser ? isAdminEmail(authUser.email) : false
   };
 }
 
@@ -464,7 +460,7 @@ router.post(
     } catch (err) {
       if (!err || err.code !== 'auth/user-not-found') throw err;
     }
-    if (authUser && String(authUser.email || '').toLowerCase() === ADMIN_EMAIL) {
+    if (authUser && isAdminEmail(authUser.email)) {
       return res.status(403).json({ error: 'cannot_delete_admin' });
     }
 
@@ -518,6 +514,10 @@ router.post(
       const now = Date.now();
       const extend = prev.status === 'active' && prev.planId === planId && prev.expiresAtMs > now;
       const end = (extend ? prev.expiresAtMs : now) + days * DAY_MS;
+      if (!prev.hasPaid) {
+        const key = (prev.referredBy || 'direct') + '_paid';
+        t.set(db.collection('adminStats').doc('referrals'), { [key]: FieldValue.increment(1) }, { merge: true });
+      }
       t.set(
         ref,
         {
@@ -528,6 +528,7 @@ router.post(
           createdAtMs: prev.createdAtMs || now,
           expiresAtMs: end,
           manualActivationAtMs: now,
+          hasPaid: true,
           updatedAtMs: now,
           deleteAtMs: FieldValue.delete(),
           warnedAtMs: FieldValue.delete()
@@ -539,6 +540,29 @@ router.post(
 
     statsCache = { at: 0, body: null };
     return res.json({ ok: true, expiresAtMs });
+  })
+);
+
+router.get(
+  '/referrals',
+  wrap(async (req, res) => {
+    const snap = await db.collection('adminStats').doc('referrals').get();
+    const data = snap.data() || {};
+    const base = String(process.env.APP_BASE_URL || '').replace(/\/+$/, '');
+    const count = (key) => ({ signups: data[key] || 0, paid: data[key + '_paid'] || 0 });
+    res.json({
+      rows: ADMIN_EMAILS.map((email) =>
+        Object.assign(
+          {
+            email,
+            me: email === String(req.user.email).toLowerCase(),
+            link: base + '/login.html?mode=signup&ref=' + codeOf(email)
+          },
+          count(codeOf(email))
+        )
+      ),
+      direct: count('direct')
+    });
   })
 );
 
