@@ -27,7 +27,7 @@ const PLANS = Object.freeze({
       salesPerMonth: 100,
       customers: 10,
       remindersPerMonth: 10,
-      users: 1
+      sellers: 0
     })
   }),
   standard: Object.freeze({
@@ -40,7 +40,7 @@ const PLANS = Object.freeze({
       salesPerMonth: 500,
       customers: 30,
       remindersPerMonth: 30,
-      users: 1
+      sellers: 2
     })
   }),
   business: Object.freeze({
@@ -53,7 +53,7 @@ const PLANS = Object.freeze({
       salesPerMonth: 2000,
       customers: 100,
       remindersPerMonth: 100,
-      users: 3
+      sellers: 5
     })
   }),
   pro: Object.freeze({
@@ -66,9 +66,14 @@ const PLANS = Object.freeze({
       salesPerMonth: 10000,
       customers: 500,
       remindersPerMonth: 500,
-      users: 10
+      sellers: 20
     })
   })
+});
+
+const TRIAL = Object.freeze({
+  days: 14,
+  limits: Object.freeze({ products: 20, salesPerMonth: 30, customers: 5, remindersPerMonth: 3, sellers: 1 })
 });
 
 const PAID_PLAN_IDS = Object.freeze(['starter', 'standard', 'business', 'pro']);
@@ -284,6 +289,7 @@ function publicCatalog() {
 
 module.exports = {
   BILLING,
+  TRIAL,
   PLANS,
   COUNTRIES,
   PAID_PLAN_IDS,
