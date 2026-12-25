@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = 'kontra-v10';
+const VERSION = 'kontra-v12';
 const STATIC_CACHE = VERSION + '-static';
 const CDN_CACHE = 'kontra-cdn';
 const NETWORK_TIMEOUT_MS = 3000;
@@ -19,6 +19,7 @@ const PRECACHE = [
   'js/fx.js',
   'js/firebase.js',
   'js/store.js',
+  'js/team.js',
   'js/app.js',
   'js/login.js',
   'assets/logo/og-image.png',
