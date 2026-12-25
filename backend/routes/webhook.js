@@ -145,12 +145,15 @@ async function activate(payRef, txId, data, verified) {
       return { skip: 'already', uid: pay.uid, needsClaims: pay.claimsSynced === false };
     }
 
-    if (!verified.currency || verified.currency.toUpperCase() !== String(pay.currency || '').toUpperCase()) {
+    /* SasPay peut convertir en monnaie locale : on l'accepte seulement si la transaction
+       porte notre marqueur (montant fixé par ce serveur lors de la création). */
+    const sameCurrency = verified.currency.toUpperCase() === String(pay.currency || '').toUpperCase();
+    if (!verified.currency || (!sameCurrency && !verified.trusted)) {
       t.update(payRef, { status: 'REVIEW', failReason: 'currency_mismatch', saspayTxId: txId });
       return { skip: 'review' };
     }
     const paidAmount = num(verified.amount !== null && verified.amount !== undefined ? verified.amount : data.amount);
-    if (paidAmount === null || Math.abs(paidAmount - pay.amount) > 0.005) {
+    if (sameCurrency && (paidAmount === null || paidAmount < pay.amount - 0.005)) {
       t.update(payRef, { status: 'REVIEW', failReason: 'amount_mismatch', saspayTxId: txId });
       return { skip: 'review' };
     }
@@ -167,8 +170,9 @@ async function activate(payRef, txId, data, verified) {
     );
 
     const cycleMs = plans.BILLING.cycleDays * DAY_MS;
-    const expiresAtMs =
-      pay.type === 'renew' && wasActive ? prev.expiresAtMs + cycleMs : now + cycleMs;
+    const trialLeft = Boolean(prev && prev.status === 'trial' && prev.expiresAtMs > now);
+    const base = trialLeft || (pay.type === 'renew' && wasActive) ? prev.expiresAtMs : now;
+    const expiresAtMs = base + cycleMs;
     const listPrice = plans.priceFor(pay.planId, pay.country) || pay.amount;
 
     const sub = {
@@ -186,10 +190,10 @@ async function activate(payRef, txId, data, verified) {
     const charged = num(data.charged);
     const netReceived = num(data.net_amount);
     const fallback = plans.feeAndNet(pay.amount, pay.country);
-    const gross = charged !== null ? charged : pay.amount;
-    const net = netReceived !== null ? netReceived : fallback ? fallback.net : pay.amount;
+    const gross = charged !== null ? charged : sameCurrency ? pay.amount : paidAmount || 0;
+    const net = netReceived !== null ? netReceived : !sameCurrency ? gross : fallback ? fallback.net : pay.amount;
     const fee = Math.round((gross - net) * 100) / 100;
-    const cur = pay.currency;
+    const cur = verified.currency.toUpperCase();
 
     t.set(
       subRef,
@@ -275,7 +279,10 @@ async function confirmAndActivate(payRef, txId, data, event) {
 
   const verified = {
     currency: typeof vData.currency === 'string' ? vData.currency : '',
-    amount: num(vData.amount)
+    amount: num(vData.requested_amount !== undefined ? vData.requested_amount : vData.amount),
+    trusted:
+      event === 'status_check' ||
+      [markerPaymentId(data, vData), metaPaymentId(data.metadata), metaPaymentId(vData.metadata)].includes(ref.id)
   };
   const merged = Object.assign({}, vData, data);
   const result = await activate(ref, txId, merged, verified);
