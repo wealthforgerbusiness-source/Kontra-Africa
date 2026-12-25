@@ -187,6 +187,10 @@ form{display:flex;flex-direction:column;gap:14px;margin-top:18px}
             <label for="auth-name">Nom de votre boutique</label>
             <input id="auth-name" type="text" autocomplete="organization" placeholder="Ma boutique" maxlength="80">
           </div>
+          <div class="fld hide" id="field-phone">
+            <label for="auth-phone">Numéro WhatsApp (facultatif)</label>
+            <input id="auth-phone" type="text" inputmode="tel" autocomplete="tel" placeholder="+243…" maxlength="24">
+          </div>
           <div class="fld">
             <label for="auth-email">Adresse email</label>
             <input id="auth-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="vous@exemple.com" maxlength="254">
@@ -213,7 +217,7 @@ form{display:flex;flex-direction:column;gap:14px;margin-top:18px}
           </button>
         </form>
 
-        <p class="fine">Sur iPhone ou avec un email, un lien de confirmation vous sera envoyé. Sinon, continuez simplement avec Google.</p>
+        <p class="fine">Inscription en un clic avec votre compte Google : aucun mot de passe à retenir.</p>
         <a class="back" href="index.html">← Retour à l’accueil</a>
       </section>
 
