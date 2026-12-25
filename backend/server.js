@@ -100,6 +100,16 @@ const globalLimiter = limiter(900, false);
 const authLimiter = limiter(90, true);
 const paymentLimiter = limiter(150, true);
 const adminLimiter = limiter(240, true);
+/* Bloque une adresse IP après trop d'échecs (accès refusé, mauvais code). */
+const failLimiter = (max) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: max,
+    skipSuccessfulRequests: true,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'too_many_requests' }
+  });
 const cronLimiter = limiter(60, false);
 const webhookLimiter = limiter(600, false);
 
@@ -133,8 +143,8 @@ mount('/api/auth', './routes/auth', authLimiter);
 mount('/api/payments', './routes/payments', paymentLimiter);
 mount('/api/webhooks/saspay', './routes/webhook', webhookLimiter);
 mount('/api/cron', './routes/cron', cronLimiter);
-mount('/api/team', './routes/team', authLimiter);
-mount('/api/admin', './routes/admin', adminLimiter);
+mount('/api/team', './routes/team', failLimiter(30), authLimiter);
+mount('/api/admin', './routes/admin', failLimiter(20), adminLimiter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'not_found' });
