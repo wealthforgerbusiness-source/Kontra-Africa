@@ -21,6 +21,8 @@ const PANES = ['auth', 'reset', 'verify', 'terms', 'error'];
 const K_PENDING = 'kontra_terms_pending';
 const K_OK = 'kontra_terms_ok';
 const K_PLAN = 'kontra_plan';
+const K_REF = 'kontra_ref';
+const K_SHOP = 'kontra_shop';
 const PENDING_MS = 5 * 60 * 1000;
 const ACCEPT_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -51,6 +53,8 @@ function lsDel(key) {
 const startMode = getParam('mode') === 'signup' ? 'signup' : 'login';
 const planParam = getParam('plan');
 if (PLAN_IDS.includes(planParam)) lsSet(K_PLAN, planParam);
+const refParam = getParam('ref');
+if (/^[a-f0-9]{8}$/.test(refParam || '')) lsSet(K_REF, refParam);
 if (window.location.search) history.replaceState(null, '', window.location.pathname);
 
 let mode = 'login';
@@ -136,7 +140,15 @@ function hasCachedAccount(uid) {
 }
 
 async function initAccount(accept) {
-  const data = await api('/api/auth/init', { method: 'POST', body: { acceptTerms: accept === true }, retry: true });
+  let shop = {};
+  try {
+    shop = JSON.parse(lsGet(K_SHOP) || '{}') || {};
+  } catch (_e) {
+    shop = {};
+  }
+  const body = { acceptTerms: accept === true, shopName: shop.name, phone: shop.phone, ref: lsGet(K_REF) };
+  const data = await api('/api/auth/init', { method: 'POST', body, retry: true });
+  lsDel(K_SHOP);
   if (data.refreshToken && auth.currentUser) await auth.currentUser.getIdToken(true);
   return data;
 }
@@ -152,7 +164,10 @@ async function createAccount(user) {
 
 function fail(err) {
   console.error('Connexion impossible:', err);
-  $('#error-text').textContent = errorMessage(err);
+  $('#error-text').textContent =
+    err && err.code === 'google_required'
+      ? 'Déconnectez-vous, puis touchez « Continuer avec Google » pour créer votre boutique.'
+      : errorMessage(err);
   const code = err && err.code ? String(err.code) : err && err.message ? String(err.message) : '';
   const status = err && err.status ? ' · HTTP ' + err.status : '';
   const line = $('#error-code');
@@ -306,9 +321,14 @@ function setMode(next) {
   setHidden($('#terms-wrap'), !signup);
   setHidden($('#pw-hint'), !signup);
   setHidden($('#btn-forgot').parentElement, signup);
+  // Inscription : informations de la boutique, puis Google. Ni mot de passe ni lien par email.
+  setHidden($('#field-phone'), !signup);
+  ['#auth-email', '#auth-password'].forEach((id) => setHidden($(id).parentElement, signup));
+  setHidden($('#btn-submit'), signup);
+  setHidden($('.or'), signup);
   $('#auth-password').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
   $('#btn-submit').textContent = signup ? 'Créer mon compte' : 'Se connecter';
-  $('#btn-google-label').textContent = signup ? 'S’inscrire avec Google' : 'Continuer avec Google';
+  $('#btn-google-label').textContent = 'Continuer avec Google';
   setError($('#auth-error'), '');
   $('#terms-wrap').classList.remove('has-error');
   syncGate();
@@ -336,6 +356,9 @@ function wireAuth() {
         setError(authError, 'Acceptez les conditions pour créer un compte.');
         return;
       }
+      const name = $('#auth-name').value.trim();
+      if (name.length < 2) return setError(authError, 'Entrez le nom de votre boutique.');
+      lsSet(K_SHOP, JSON.stringify({ name, phone: $('#auth-phone').value.trim() }));
       setPending();
     } else {
       clearPending();
@@ -362,6 +385,7 @@ function wireAuth() {
     const password = $('#auth-password').value;
     const name = $('#auth-name').value.trim();
     const signup = mode === 'signup';
+    if (signup) return google.click();
 
     if (!EMAIL_RE.test(email)) return setError(authError, 'Adresse email invalide.');
     if (signup && name.length < 2) return setError(authError, 'Entrez votre nom ou le nom de votre boutique.');
