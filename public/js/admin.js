@@ -512,6 +512,12 @@ function renderUsers() {
     const del = u.isAdmin
       ? h('span', { class: 'badge badge-dark', text: 'Admin' })
       : h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: 'Supprimer', onclick: () => deleteUser(u) });
+    const actions = h(
+      'div',
+      { style: 'display:flex;gap:.4rem;flex-wrap:wrap' },
+      h('button', { type: 'button', class: 'btn btn-sm', text: 'Activer', onclick: () => activateUser(u) }),
+      del
+    );
     list.append(
       row(
         u.email || u.uid,
@@ -524,11 +530,32 @@ function renderUsers() {
             ? 'suppression dans ' + u.daysUntilDelete + ' j'
             : 'expiré'
           : u.daysLeft + ' j restants',
-        del
+        actions
       )
     );
   });
   setHidden($('#us-more'), state.usersBefore === null);
+}
+
+async function activateUser(u) {
+  const planId = $('#us-plan').value;
+  const days = Number($('#us-days').value);
+  if (!Number.isInteger(days) || days < 1 || days > 366) return toast('Durée : entre 1 et 366 jours.', 'error');
+  const ok = await confirmDialog({
+    title: 'Activer l’abonnement ?',
+    text: (u.email || u.uid) + ' : ' + PLAN_LABEL[planId] + ' pendant ' + days + ' jours.',
+    ok: 'Activer'
+  });
+  if (!ok) return undefined;
+  try {
+    await api('/api/admin/users/' + encodeURIComponent(u.uid) + '/activate', { method: 'POST', body: { planId, days } });
+    toast('Abonnement activé.');
+    state.stats = null;
+    await loadUsers(true);
+  } catch (err) {
+    handleApiError(err);
+  }
+  return undefined;
 }
 
 async function deleteUser(u) {
