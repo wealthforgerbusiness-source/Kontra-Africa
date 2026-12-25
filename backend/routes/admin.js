@@ -1,9 +1,9 @@
 'use strict';
 
 const express = require('express');
-const crypto = require('crypto');
 const admin = require('firebase-admin');
 const plans = require('../config/plans');
+const purgeAccount = require('../lib/purge');
 
 const db = admin.firestore();
 const FieldValue = admin.firestore.FieldValue;
@@ -45,21 +45,6 @@ async function requireAdmin(req, res, next) {
   } catch (_err) {
     return res.status(401).json({ error: 'unauthorized' });
   }
-}
-
-function normalizeEmail(email) {
-  const lower = String(email || '').trim().toLowerCase();
-  const at = lower.lastIndexOf('@');
-  if (at < 1) return lower;
-  let local = lower.slice(0, at).split('+')[0];
-  let domain = lower.slice(at + 1);
-  if (domain === 'googlemail.com') domain = 'gmail.com';
-  if (domain === 'gmail.com') local = local.replace(/\./g, '');
-  return local + '@' + domain;
-}
-
-function emailKey(email) {
-  return crypto.createHash('sha256').update(normalizeEmail(email)).digest('hex');
 }
 
 function monthId(date) {
@@ -488,13 +473,7 @@ router.post(
     const sub = subSnap.exists ? subSnap.data() : null;
     if (!authUser && !sub) return res.status(404).json({ error: 'not_found' });
 
-    await db.recursiveDelete(db.collection('users').doc(uid));
-    if (authUser) await admin.auth().deleteUser(uid);
-    await db.collection('checkoutLocks').doc(uid).delete();
-
-    if (req.body.allowNewTrial === true && authUser && authUser.email) {
-      await db.collection('usedTrials').doc(emailKey(authUser.email)).delete();
-    }
+    await purgeAccount(uid);
 
     if (sub) {
       const counters = {
@@ -512,13 +491,54 @@ router.post(
         db
           .collection('adminStats')
           .doc(monthId(new Date(now)))
-          .set({ deletedCount: FieldValue.increment(1), updatedAtMs: now }, { merge: true }),
-        subRef.delete()
+          .set({ deletedCount: FieldValue.increment(1), updatedAtMs: now }, { merge: true })
       ]);
     }
 
     statsCache = { at: 0, body: null };
     return res.json({ ok: true });
+  })
+);
+
+router.post(
+  '/users/:uid/activate',
+  wrap(async (req, res) => {
+    const uid = req.params.uid;
+    const planId = req.body && req.body.planId;
+    const days = Number(req.body && req.body.days);
+    if (!UID_RE.test(uid) || !plans.isPaidPlan(planId) || !Number.isInteger(days) || days < 1 || days > 366) {
+      return res.status(400).json({ error: 'invalid' });
+    }
+    await admin.auth().getUser(uid);
+
+    const ref = db.collection('subscriptions').doc(uid);
+    const expiresAtMs = await db.runTransaction(async (t) => {
+      const snap = await t.get(ref);
+      const prev = snap.exists ? snap.data() : {};
+      const now = Date.now();
+      const extend = prev.status === 'active' && prev.planId === planId && prev.expiresAtMs > now;
+      const end = (extend ? prev.expiresAtMs : now) + days * DAY_MS;
+      t.set(
+        ref,
+        {
+          status: 'active',
+          planId,
+          currency: 'USD',
+          paidAmount: plans.getPlan(planId).priceUsd,
+          createdAtMs: prev.createdAtMs || now,
+          expiresAtMs: end,
+          manualActivationAtMs: now,
+          updatedAtMs: now,
+          deleteAtMs: FieldValue.delete(),
+          warnedAtMs: FieldValue.delete()
+        },
+        { merge: true }
+      );
+      return end;
+    });
+
+    statsCache = { at: 0, body: null };
+    return res.json({ ok: true, expiresAtMs });
   })
 );
 
