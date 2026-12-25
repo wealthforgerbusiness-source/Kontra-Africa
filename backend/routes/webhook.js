@@ -195,9 +195,15 @@ async function activate(payRef, txId, data, verified) {
     const fee = Math.round((gross - net) * 100) / 100;
     const cur = verified.currency.toUpperCase();
 
+    if (!(prev && prev.hasPaid)) {
+      const key = ((prev && prev.referredBy) || 'direct') + '_paid';
+      t.set(db.collection('adminStats').doc('referrals'), { [key]: FieldValue.increment(1) }, { merge: true });
+    }
+
     t.set(
       subRef,
       Object.assign({}, sub, {
+        hasPaid: true,
         warnedAtMs: FieldValue.delete(),
         deleteAtMs: FieldValue.delete()
       }),
