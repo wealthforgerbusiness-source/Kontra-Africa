@@ -194,6 +194,7 @@ function openSale(saleId) {
       kv('Total', money(sale.total, cur)),
       kv('Bénéfice de la vente', money(sale.profit, cur)),
       kv('Statut', statusText(sale.status)),
+      sale.sellerName ? kv('Vendu par', sale.sellerName) : null,
       sale.customerName ? kv('Client', sale.customerName) : null,
       sale.status === 'credit' ? kv('Déjà payé', money(sale.paid, cur)) : null,
       sale.status === 'credit' ? kv('Reste à payer', money(Math.max(0, sale.total - sale.paid), cur)) : null
