@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const express = require('express');
 const admin = require('firebase-admin');
 const plans = require('../config/plans');
+const purgeAccount = require('../lib/purge');
 
 const db = admin.firestore();
 const FieldValue = admin.firestore.FieldValue;
@@ -88,7 +89,7 @@ async function expireOne(ref, now) {
     const snap = await t.get(ref);
     if (!snap.exists) return false;
     const sub = snap.data();
-    if (sub.status !== 'active') return false;
+    if (sub.status !== 'active' && sub.status !== 'trial') return false;
     const expiresAtMs = Number(sub.expiresAtMs);
     if (!Number.isFinite(expiresAtMs) || expiresAtMs > now) return false;
 
@@ -112,7 +113,7 @@ async function expireDue(now, adminUid, deadline) {
   while (Date.now() < deadline) {
     let query = db
       .collection('subscriptions')
-      .where('status', '==', 'active')
+      .where('status', 'in', ['active', 'trial'])
       .where('expiresAtMs', '<=', now)
       .orderBy('expiresAtMs')
       .limit(PAGE_SIZE);
@@ -138,6 +139,8 @@ async function purgeUser(doc, now) {
   if (!fresh.exists) return null;
 
   const sub = fresh.data();
+  /* Un vendeur rattaché à une boutique n'est jamais supprimé automatiquement. */
+  if ((await db.collection('memberships').doc(uid).get()).exists) return null;
   const deleteAtMs = Number(sub.deleteAtMs);
   const expiresAtMs = Number(sub.expiresAtMs);
   if (
@@ -151,14 +154,7 @@ async function purgeUser(doc, now) {
 
   const kind = sub.lastPaymentId ? 'paid' : 'unpaid';
 
-  await db.recursiveDelete(db.collection('users').doc(uid));
-  try {
-    await admin.auth().deleteUser(uid);
-  } catch (err) {
-    if (!err || err.code !== 'auth/user-not-found') throw err;
-  }
-  await db.collection('checkoutLocks').doc(uid).delete();
-  await doc.ref.delete();
+  await purgeAccount(uid);
   return kind;
 }
 
@@ -225,15 +221,16 @@ async function recordDeletions(now, purge) {
 
 async function refreshCounts(adminUid, now) {
   const col = db.collection('subscriptions');
-  const [total, active, expired] = await Promise.all([
+  const [total, trial, active, expired] = await Promise.all([
     col.count().get(),
+    col.where('status', '==', 'trial').count().get(),
     col.where('status', '==', 'active').count().get(),
     col.where('status', '==', 'expired').count().get()
   ]);
 
   const counters = {
     total: total.data().count,
-    trial: 0,
+    trial: trial.data().count,
     active: active.data().count,
     expired: expired.data().count
   };
@@ -243,7 +240,7 @@ async function refreshCounts(adminUid, now) {
     if (snap.exists) {
       counters.total = Math.max(0, counters.total - 1);
       const status = snap.data().status;
-      if (status === 'active' || status === 'expired') {
+      if (status === 'trial' || status === 'active' || status === 'expired') {
         counters[status] = Math.max(0, counters[status] - 1);
       }
     }
