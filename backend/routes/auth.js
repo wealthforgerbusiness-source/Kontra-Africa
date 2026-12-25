@@ -10,9 +10,7 @@ const router = express.Router();
 
 const DAY_MS = 86400000;
 const TERMS_VERSION = '2026-10';
-const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || 'optisitedigital@gmail.com')
-  .trim()
-  .toLowerCase();
+const { CODES, isAdminUser } = require('../lib/admins');
 
 const EMPTY_LIMITS = {
   products: 0,
@@ -33,14 +31,6 @@ async function requireUser(req, res, next) {
   } catch (_err) {
     return res.status(401).json({ error: 'unauthorized' });
   }
-}
-
-function isAdminUser(decoded) {
-  return (
-    decoded.email_verified === true &&
-    typeof decoded.email === 'string' &&
-    decoded.email.trim().toLowerCase() === ADMIN_EMAIL
-  );
 }
 
 async function syncClaims(uid, sub, makeAdmin) {
@@ -166,11 +156,26 @@ router.post(
       }
 
       if (!makeAdmin && !accepted) return null;
+      /* Les nouveaux comptes passent obligatoirement par Google. */
+      if (((req.user.firebase || {}).sign_in_provider) !== 'google.com') return { googleRequired: true };
 
       const terms = accepted ? { termsVersion: TERMS_VERSION, termsAcceptedAtMs: now } : {};
       const doc = Object.assign({ createdAtMs: now }, trialFields(now), terms);
 
+      const body = req.body || {};
+      const ref = CODES.has(body.ref) ? body.ref : null;
+      if (ref) doc.referredBy = ref;
+      const profile = {};
+      const shopName = String(body.shopName || '').trim().slice(0, 80);
+      const phone = String(body.phone || '').trim().slice(0, 24);
+      if (shopName) profile.businessName = shopName;
+      if (phone) profile.phone = phone;
+
       t.create(subRef, doc);
+      if (Object.keys(profile).length) t.set(db.collection('users').doc(uid), profile, { merge: true });
+      if (!makeAdmin) {
+        t.set(db.collection('adminStats').doc('referrals'), { [ref || 'direct']: FieldValue.increment(1) }, { merge: true });
+      }
       if (!makeAdmin) {
         t.set(
           statsRef,
@@ -189,6 +194,7 @@ router.post(
 
     res.set('Cache-Control', 'no-store');
     if (!sub) return res.status(400).json({ error: 'terms_required' });
+    if (sub.googleRequired) return res.status(403).json({ error: 'google_required' });
 
     await syncClaims(uid, sub, makeAdmin);
 
