@@ -346,20 +346,25 @@ async function afterBoot() {
   }
 }
 
+const isLive = (sub) =>
+  Boolean(sub) && (sub.status === 'active' || sub.status === 'trial') && Number(sub.expiresAtMs) > Date.now();
+
 function applySubscription(sub) {
-  const now = Date.now();
-  const active = Boolean(sub) && sub.status === 'active' && Number(sub.expiresAtMs) > now;
+  const active = isLive(sub);
+  store.setShop(sub && sub.shopId);
   store.configure({ limits: sub ? sub.limits : null, canWrite: active });
   renderPill();
   renderNotices();
+  if (sub && sub.hasTeam && active) store.watchShop(() => {
+    if (['home', 'history', 'stock', 'finance'].includes(current)) renderView(current);
+  });
 }
 
 function renderPill() {
   const pill = $('#plan-pill');
   const sub = session && session.sub;
   if (!pill || !sub) return;
-  const now = Date.now();
-  const lapsed = sub.status !== 'active' || Number(sub.expiresAtMs) <= now;
+  const lapsed = !isLive(sub);
   let label = sub.planName || 'Offre';
   let cls = 'plan-pill';
   if (lapsed) {
@@ -389,7 +394,7 @@ function renderNotices() {
   const now = Date.now();
   const expiresAt = Number(sub.expiresAtMs);
   const left = Math.max(0, Math.ceil((expiresAt - now) / DAY_MS));
-  const lapsed = sub.status !== 'active' || expiresAt <= now;
+  const lapsed = !isLive(sub);
 
   if (lapsed) {
     const parts = [h('b', { text: 'Accès suspendu. ' }), 'Vous pouvez consulter vos données, mais plus en ajouter.'];
@@ -407,11 +412,11 @@ function renderNotices() {
     return;
   }
 
-  if (sub.status === 'active' && left <= 5) {
+  if (left <= 5) {
     box.append(
       notice(
         '',
-        ['Votre offre ' + (sub.planName || '') + ' se termine dans ' + plural(left, 'jour') + '.'],
+        [(sub.status === 'trial' ? 'Votre essai gratuit' : 'Votre offre ' + (sub.planName || '')) + ' se termine dans ' + plural(left, 'jour') + '.'],
         'Renouveler',
         () => openPaywall()
       )
@@ -446,6 +451,7 @@ async function renderView(name) {
     const mod = await loadModule(ROUTES[name]);
     if (token !== renderToken) return;
     await mod.show(name, ctx);
+    if (name === 'account') (await loadModule('./team.js')).render(ctx);
   } catch (err) {
     console.error('Écran indisponible:', name, err && err.message ? err.message : err);
     if (token === renderToken) toast('Impossible de charger cet écran. Vérifiez votre connexion.', 'error');
@@ -485,6 +491,10 @@ function closeSheet() {
 }
 
 async function openPaywall(options) {
+  if (session && session.sub && session.sub.role === 'seller') {
+    toast('Seul le patron de la boutique peut gérer l’abonnement.', 'warn');
+    return;
+  }
   try {
     const mod = await loadModule('./paywall.js');
     await mod.open(options || {});
@@ -760,6 +770,16 @@ function initPosCalc() {
   );
   received.addEventListener('input', update);
   rateIn.addEventListener('input', () => {
+    lsSet(RATE_KEY, rateIn.value);
+    update();
+  });
+  /* Le taux enregistré dans la boutique remplit aussi la calculatrice de vente. */
+  let shopRate = 0;
+  store.subscribe(() => {
+    const r = Number(store.getProfile().rate) || 0;
+    if (!r || r === shopRate) return;
+    shopRate = r;
+    rateIn.value = String(r);
     lsSet(RATE_KEY, rateIn.value);
     update();
   });
