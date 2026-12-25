@@ -19,7 +19,7 @@ const EMPTY_LIMITS = {
   salesPerMonth: 0,
   customers: 0,
   remindersPerMonth: 0,
-  users: 0
+  sellers: 0
 };
 
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -69,14 +69,15 @@ function view(sub, now, makeAdmin) {
   const expiresAtMs = Number(sub.expiresAtMs) || 0;
   const lapsed = expiresAtMs <= now;
   const status = sub.status === 'expired' || lapsed ? 'expired' : sub.status;
+  const trial = sub.status === 'trial';
   const plan = plans.getPlan(sub.planId) || null;
   const deleteAtMs = Number(sub.deleteAtMs) || null;
 
   return {
     status,
     planId: plan ? plan.id : null,
-    planName: plan ? plan.name : 'Aucun forfait',
-    limits: plan ? plan.limits : EMPTY_LIMITS,
+    planName: trial ? 'Essai gratuit' : plan ? plan.name : 'Aucun forfait',
+    limits: trial ? plans.TRIAL.limits : plan ? plan.limits : EMPTY_LIMITS,
     expiresAtMs,
     daysLeft: lapsed ? 0 : Math.ceil((expiresAtMs - now) / DAY_MS),
     deleteAtMs,
@@ -86,6 +87,46 @@ function view(sub, now, makeAdmin) {
     needsTerms: needsTerms(sub, makeAdmin),
     termsVersion: TERMS_VERSION
   };
+}
+
+/* Essai offert une seule fois : nouveaux comptes et comptes bloqués sans avoir jamais eu d'essai ni payé. */
+function trialFields(now) {
+  const end = now + plans.TRIAL.days * DAY_MS;
+  return {
+    status: 'trial',
+    planId: null,
+    trialEndsAtMs: end,
+    expiresAtMs: end,
+    deleteAtMs: end + plans.BILLING.expiredGraceDays * DAY_MS,
+    updatedAtMs: now
+  };
+}
+
+const neverHadTrial = (s) => !s.planId && !s.trialEndsAtMs && !s.lastPaymentId;
+
+/* Vue du compte : celle du patron si l'utilisateur est vendeur dans une boutique. */
+async function accountView(uid, own, now, makeAdmin) {
+  const link = await db.collection('memberships').doc(uid).get();
+  if (link.exists) {
+    const ownerUid = link.data().ownerUid;
+    const [ownerSub, profile] = await db.getAll(
+      db.collection('subscriptions').doc(ownerUid),
+      db.collection('users').doc(ownerUid)
+    );
+    if (ownerSub.exists) {
+      return Object.assign(view(ownerSub.data(), now, true), {
+        needsTerms: needsTerms(own, makeAdmin),
+        deleteAtMs: null,
+        daysUntilDelete: null,
+        role: 'seller',
+        shopId: ownerUid,
+        shopName: (profile.exists && profile.data().businessName) || 'Boutique',
+        hasTeam: true
+      });
+    }
+  }
+  const team = await db.collection('users').doc(uid).collection('members').limit(1).get();
+  return Object.assign(view(own, now, makeAdmin), { role: 'owner', shopId: uid, hasTeam: !team.empty });
 }
 
 router.use(requireUser);
@@ -110,7 +151,12 @@ router.post(
       const subSnap = await t.get(subRef);
 
       if (subSnap.exists) {
-        const current = subSnap.data();
+        let current = subSnap.data();
+        if (neverHadTrial(current)) {
+          const patch = trialFields(now);
+          t.update(subRef, patch);
+          current = Object.assign({}, current, patch);
+        }
         if (accepted && current.termsVersion !== TERMS_VERSION) {
           const patch = { termsVersion: TERMS_VERSION, termsAcceptedAtMs: now, updatedAtMs: now };
           t.update(subRef, patch);
@@ -122,18 +168,7 @@ router.post(
       if (!makeAdmin && !accepted) return null;
 
       const terms = accepted ? { termsVersion: TERMS_VERSION, termsAcceptedAtMs: now } : {};
-      const graceDays = Number(plans.BILLING.expiredGraceDays) || 30;
-      const doc = Object.assign(
-        {
-          status: 'expired',
-          planId: null,
-          createdAtMs: now,
-          expiresAtMs: now,
-          deleteAtMs: now + graceDays * DAY_MS,
-          updatedAtMs: now
-        },
-        terms
-      );
+      const doc = Object.assign({ createdAtMs: now }, trialFields(now), terms);
 
       t.create(subRef, doc);
       if (!makeAdmin) {
@@ -142,7 +177,7 @@ router.post(
           {
             counters: {
               total: FieldValue.increment(1),
-              expired: FieldValue.increment(1)
+              trial: FieldValue.increment(1)
             },
             updatedAtMs: now
           },
@@ -161,7 +196,7 @@ router.post(
       ok: true,
       isAdmin: makeAdmin,
       refreshToken: true,
-      subscription: view(sub, now, makeAdmin)
+      subscription: await accountView(uid, sub, now, makeAdmin)
     });
   })
 );
@@ -173,8 +208,13 @@ router.get(
     res.set('Cache-Control', 'no-store');
     if (!snap.exists) return res.status(404).json({ error: 'no_subscription' });
 
-    const sub = snap.data();
+    let sub = snap.data();
     const now = Date.now();
+    if (neverHadTrial(sub)) {
+      const patch = trialFields(now);
+      await snap.ref.update(patch);
+      sub = Object.assign({}, sub, patch);
+    }
     const makeAdmin = isAdminUser(req.user);
     const expectedPlan = sub.planId || '';
     const stale =
@@ -186,7 +226,7 @@ router.get(
       ok: true,
       isAdmin: makeAdmin,
       refreshToken: stale,
-      subscription: view(sub, now, makeAdmin)
+      subscription: await accountView(req.user.uid, sub, now, makeAdmin)
     });
   })
 );
